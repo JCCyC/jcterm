@@ -184,8 +184,12 @@ _AnsiEndBuffer::
 EndBuffer:
 	LD	A,#1
 	LD (#CursorUpdt),A
+	LD	A,(#WrapPending)		; jcterm: refreshing the cursor is not a cursor move,
+	PUSH	AF					; so keep a pending wrap
 	CALL	V9938_SetCursorX
 	CALL	V9938_SetCursorY	; Set cursor position
+	POP	AF
+	LD	(#WrapPending),A
 	LD	A,(#CursorOn)
 	OR	A
 	RET	Z	
@@ -240,19 +244,7 @@ BufferChar:
 	CP	#0x20				
 	JR	C,BufferChar.CCode		; If less than 0x20 (space), a control character
 BufferChar.NotCCode:	
-	LD	(#LastChar),A
-	CALL	V9938_PrintChar		; Call the print routine for our chip
-	LD	A,(#CursorCol)			; Get Current Cursor Position
-	INC	A						; Increment it
-	LD	(#CursorCol),A			; Save
-	CP	#80						; Time to line feed?
-	JR	NC,BufferChar.LF		; If 80 or greater feed the line, and line feed will return to printtext loop
-	; Otherwise
-	JP	V9938_SetCursorX		; Set cursor on screen, it will return from there as it is done after this
-BufferChar.LF:
-	XOR	A
-	LD	(#CursorCol),A			; Save new cursor position
-	JP	LFeedSub				; Feed the line and return from there
+	JP	PrintCharSub			; Print it, it will return from there
 BufferChar.CCode:	
 	; Check if it is a control character and do the action, otherwise print it
 	CP	#13
@@ -364,22 +356,10 @@ PrintText.RLP:
 	CP	#0x20				
 	JR	C,PrintText.RLP.CC		; If less than 0x20 (space), a control character
 PrintText.RLP.NOCC:	
-	LD	(#LastChar),A
 	PUSH	HL					; Save Pointer
-	CALL	V9938_PrintChar		; Call the print routine for our chip
+	CALL	PrintCharSub		; Print it
 	POP	HL						; Restore Pointer
-	LD	A,(#CursorCol)			; Get Current Cursor Position
-	INC	A						; Increment it
-	LD	(#CursorCol),A			; Save
-	CP	#80						; Time to line feed?
-	JR	NC,PrintText.RLP.LFeed	; If 80 or greater feed the line, and line feed will return to printtext loop
-	; Otherwise
-	CALL	V9938_SetCursorX	; Set cursor on screen	
-	JP	PrintText.RLP			; If up to position 80, done	
-PrintText.RLP.LFeed:
-	XOR	A
-	LD	(#CursorCol),A
-	JP	LineFeed
+	JP	PrintText.RLP
 PrintText.RLP.CC:	
 	; Check if it is a control character and do the action, otherwise print it
 	OR	A
@@ -795,19 +775,7 @@ ANSI_REP.RLP:
 	LD	A,(#LastChar)
 	PUSH	BC
 	PUSH	HL			
-	CALL	V9938_PrintChar		; Call the print routine for our chip
-	LD	A,(#CursorCol)			; Get Current Cursor Position
-	INC	A						; Increment it
-	LD	(#CursorCol),A			; Save
-	PUSH	AF			
-	CALL	V9938_SetCursorX	; Set cursor on screen	
-	POP	AF		
-	CP	#80				
-	JR	C,ANSI_REP.ELP			; If up to position 80, done
-	XOR	A				
-	LD	(#CursorCol),A			; Otherwise cursor is back to position 0
-	CALL	LFeedSub			; And feed the line
-ANSI_REP.ELP:
+	CALL	PrintCharSub		; Print it
 	POP	HL
 	POP	BC
 	DJNZ	ANSI_REP.RLP		; It's the end? No? Repeat!
@@ -1281,6 +1249,38 @@ CBTabSub.SCP:
 	JR	HTabSub.SCP
 
 
+; jcterm: PrintCharSub - print the character in A at the cursor and advance it.
+; Like a VT100/xterm, the wrap is deferred: a character printed in the last
+; column leaves the cursor there and sets WrapPending, and only the next
+; printable character goes to the next line (scrolling if needed). So a status
+; line drawn on the last row doesn't scroll the screen. Any cursor move clears
+; WrapPending (V9938_SetCursorX/Y). Clobbers everything but IX/IY.
+PrintCharSub:
+	LD	(#LastChar),A
+	LD	C,A						; Save the character
+	LD	A,(#WrapPending)
+	OR	A
+	JR	Z,PrintCharSub.PRT		; No wrap pending, print where we are
+	XOR	A
+	LD	(#CursorCol),A			; Wrap: first column...
+	PUSH	BC
+	CALL	LFeedSub			; ...of the next line (clears WrapPending)
+	POP	BC
+PrintCharSub.PRT:
+	LD	A,C
+	CALL	V9938_PrintChar		; Call the print routine for our chip
+	LD	A,(#CursorCol)			; Get Current Cursor Position
+	CP	#79
+	JR	NC,PrintCharSub.LST		; Last column? Then defer the wrap
+	INC	A						; Otherwise next column
+	LD	(#CursorCol),A
+	JP	V9938_SetCursorX		; Set cursor on screen, it returns for us
+PrintCharSub.LST:
+	LD	A,#1
+	LD	(#WrapPending),A		; Cursor stays in the last column
+	RET
+
+
 LineFeed:
 	CALL	LFeedSub
 	JP	PrintText.RLP
@@ -1678,6 +1678,8 @@ V9938_ScrollDown:
 
 
 V9938_SetCursorX:
+	XOR	A
+	LD	(#WrapPending),A		; jcterm: a cursor move cancels a pending wrap
 	LD	A,(#CursorCol)
 	LD	B,A
 	ADD	A,A
@@ -1714,6 +1716,8 @@ V9938_SetCursorX.SETDXH:
 
 
 V9938_SetCursorY:
+	XOR	A
+	LD	(#WrapPending),A		; jcterm: a cursor move cancels a pending wrap
 	LD	A,(#CursorRow)
 	ADD	A,A
 	ADD	A,A
@@ -2719,6 +2723,8 @@ SavedRow:	.db	#0x00
 CursorCol:	.db	#0x00
 
 CursorRow:	.db	#0x00
+								; jcterm: 1 if a character went into the last column and the next one must wrap
+WrapPending:	.db	#0x00
 
 CursorOn:	.db	#0x00
 
