@@ -37,4 +37,5 @@ NAWS 80x25 and TTYPE "ANSI", rendered colours, reverse video and cursor position
 typed keys with CR.
 
 `smxwifi` uses the host's sockets, so `TELNET 127.0.0.1` on the MSX reaches the host's own
-telnetd (the user's is meant to be loopback-only). Verified: Linux Mint login prompt shown.
+telnetd. The user's telnetd listens on 0.0.0.0, but their iptables rules drop non-lo
+connections: that is deliberate, use 127.0.0.1 for tests. Verified: Linux Mint login prompt shown.
