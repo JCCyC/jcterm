@@ -188,6 +188,17 @@ MSX-DOS 2 files are yours, so don't publish the image.
 `fusion.lib` and SDCC's `z80.lib`. TELNET's own build does the same, and the warning is harmless:
 Fusion-C's version is used.
 
+### Releases
+
+`./release.sh` publishes the next GitHub release, `v0.<N+1>`. It needs the
+[GitHub CLI](https://cli.github.com/) (`gh`), logged in. The working tree must be clean and
+`main` pushed to GitHub. The script rebuilds from scratch and asks before publishing. It then
+creates the tag on GitHub, attaches `build/JCTERM.COM` and uses GitHub's generated release notes.
+To put your own summary above those notes, pass a Markdown file: `./release.sh notes.md`.
+
+The newest build is always at
+<https://github.com/JCCyC/jcterm/releases/latest/download/JCTERM.COM>.
+
 ## Running in openMSX
 
 `make run` boots the test disk in **openMSX 22 or newer**, which added the `smxwifi` network

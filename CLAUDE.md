@@ -45,6 +45,8 @@ Workspace docs: `../MSXDEV.md`, `../HARD-EARNED-EXPERIENCE.md`,
 - `make run`: Philips NMS 8250 + `ASCII_MSX-DOS2` + `smxwifi` on openMSX 22 (`../openmsx22`, the
   Flatpak; 17.0 has no network device). The run targets take the `FS=1`, `VIDEO=1` and `CMDONLY=1`
   switches (see `../MSXDEV.md`, "Project Makefile").
+- `release.sh`: the user's script for the next GitHub release (`v0.<N+1>`, `gh release create`
+  with JCTERM.COM and `--generate-notes`). It publishes, so the user runs it, not Claude.
 - MSX-DOS 2 needs a 128K mapper, so the Expert can't boot this disk (TELNET itself runs on MSX1
   under DOS 1).
 - The disk image holds MSXDOS2.SYS/COMMAND2.COM from the user's SD card: don't commit or publish
