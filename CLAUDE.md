@@ -34,7 +34,7 @@ ducasp's TELNET 1.34. Workspace docs: `../MSXDEV.md`, `../HARD-EARNED-EXPERIENCE
 - `make` compiles `src/*.c`, assembles `msx2ansi/msx2ansi.asm` into `build/msx2ansi.lib`, links
   `build/TELNET.COM` (`objcopy` replaces hex2bin) and builds `build/jcterm-net.dsk`: the shared
   MSX-DOS 2 floppy (`../personal-assets/msxdos2-720k.dsk`) plus our TELNET.COM, upstream's TELNET.TXT,
-  TCPIP.COM, PING.COM, HGET.COM and `disk/README.TXT`. Upstream binaries come from
+  TCPIP.COM, PING.COM, HGET.COM, `disk/AUTOEXEC.BAT` (`MODE 80`) and `disk/README.TXT`. Upstream binaries come from
   `../docs/unapi-tcpip/software/` (filled by its `fetch.sh`).
 - The link warns that `_sprintf` is defined in both `fusion.lib` and SDCC's `z80.lib`. That's
   expected (upstream had it too): `fusion.lib` comes first, so Fusion-C's `sprintf` is used.
