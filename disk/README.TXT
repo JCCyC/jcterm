@@ -6,6 +6,7 @@ Needs MSX-DOS 2 (128K mapper) and a TCP/IP UNAPI implementation
   TCPIP S                 show the UNAPI implementation and IP settings
   TELNET host[:port]      telnet (port 23 if omitted); F5 quits
   TELNET 192.168.0.10     e.g. a Linux machine running telnetd
+  TELNET 127.0.0.1        in openMSX smxwifi: the host's own telnetd
   HGET url /L:FILE        HTTP/HTTPS download
 
 TELNET.TXT is TELNET's own manual (options a, r, o, c) and licence.

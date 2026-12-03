@@ -35,3 +35,6 @@ Headless openMSX 22, NMS 8250: `TCPIP s` shows "ESP TCP-IP UNAPI", network OPEN.
 192.168.0.4:2323` against a test server on the host: TELNET replied WILL TTYPE / WILL NAWS, sent
 NAWS 80x25 and TTYPE "ANSI", rendered colours, reverse video and cursor positioning, and sent
 typed keys with CR.
+
+`smxwifi` uses the host's sockets, so `TELNET 127.0.0.1` on the MSX reaches the host's own
+telnetd (the user's is meant to be loopback-only). Verified: Linux Mint login prompt shown.
