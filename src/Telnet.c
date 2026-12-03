@@ -528,32 +528,7 @@ int main(char** argv, int argc)
     for (i = 0; i < 10; ++i)
         strcpy(ucFnkStr + i * 16, ucFnKeySeq[i]);
 
-    if (ucAnsi) //Using MSX2ANSI?
-    {
-        print(ucHispaBD);
-        print("    ");
-        print(ucServer);
-        print("\r\n  Hit any other key to continue...\r\n");
-        uiJiffy = 0;
-
-        do
-        {
-            ucTxData = Inkey ();
-            // A key has been hit?
-            if (ucTxData)
-            {
-                if ((ucTxData=='h')||(ucTxData=='H'))
-                {
-                    strcpy(ucServer,"bbs.hispamsx.org");
-                    strcpy(ucPort,"23");
-                }
-                break;
-            }
-        }
-        while (uiJiffy<600);
-    }
-    // jcterm: drop the rest of a key that ended the wait (an F-key's sequence)
-    while (Inkey ());
+    // jcterm: no HispaMSX BBS splash and no H hotkey to dial it (see README.md)
 
 #ifdef AO_FOSSIL_ADAPTER
     if (serialmode)

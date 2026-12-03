@@ -15,6 +15,9 @@ ducasp's TELNET 1.34. Workspace docs: `../MSXDEV.md`, `../HARD-EARNED-EXPERIENCE
   MSX2ANSI: non-commercial use is free if code changes are published and the original authors are
   credited; commercial use needs the author's agreement. So jcterm must stay non-commercial, keep
   the original copyright notices, and have its source published.
+- `LICENSE`: jcterm's own changes are MIT (GPL can't be used: it forbids the upstream
+  no-commercial-use term), followed by the upstream licence texts. `README.md` is the public doc
+  (build, requirements, ROMs, msxvars); keep it in step with the Makefile and key changes.
 
 ## Source layout
 
@@ -32,8 +35,8 @@ ducasp's TELNET 1.34. Workspace docs: `../MSXDEV.md`, `../HARD-EARNED-EXPERIENCE
   `/opt/fusion-c` (`FUSIONC=` overrides it), with Konamiman's `asm.lib`/`asm.h` added. Don't put
   Fusion-C's "modified z80.lib" into the system SDCC: it comes from an older SDCC.
 - `make` compiles `src/*.c`, assembles `msx2ansi/msx2ansi.asm` into `build/msx2ansi.lib`, links
-  `build/TELNET.COM` (`objcopy` replaces hex2bin) and builds `build/jcterm-net.dsk`: the shared
-  MSX-DOS 2 floppy (`../personal-assets/msxdos2-720k.dsk`) plus our TELNET.COM, upstream's TELNET.TXT,
+  `build/JCTERM.COM` (`objcopy` replaces hex2bin) and builds `build/jcterm-net.dsk`: the shared
+  MSX-DOS 2 floppy (`../personal-assets/msxdos2-720k.dsk`) plus JCTERM.COM, upstream's TELNET.TXT,
   TCPIP.COM, PING.COM, HGET.COM, `disk/AUTOEXEC.BAT` (`MODE 80`) and `disk/README.TXT`. Upstream binaries come from
   `../docs/unapi-tcpip/software/` (filled by its `fetch.sh`).
 - The link warns that `_sprintf` is defined in both `fusion.lib` and SDCC's `z80.lib`. That's

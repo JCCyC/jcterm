@@ -1,6 +1,6 @@
 # jcterm: an MSX terminal emulator for modern text-mode Linux.
 #
-# Builds TELNET.COM from src/ (ducasp's TELNET 1.34, the program jcterm starts
+# Builds JCTERM.COM from src/ (ducasp's TELNET 1.34, the program jcterm starts
 # from) and msx2ansi/ (its V9938 ANSI renderer), puts it on the test disk
 # (MSX-DOS 2 + networking tools) and runs that on openMSX 22 with the smxwifi
 # TCP/IP UNAPI device (emulated ESP32 on the host network).
@@ -9,14 +9,16 @@
 # 4.2+ changed the calling convention that Fusion-C and MSX2ANSI rely on) and
 # Fusion-C 1.2 in $(FUSIONC), with Konamiman's asm.lib/asm.h added to it.
 
+# Inputs from outside this repo (see README.md, "Building"); override on the
+# command line, e.g. make DOS2DSK=~/msxdos2.dsk NETBIN=~/netbin
 WS      := ..
-NETBIN  := $(WS)/docs/unapi-tcpip/software/bin
-DOS2DSK := $(WS)/personal-assets/msxdos2-720k.dsk
+NETBIN  ?= $(WS)/docs/unapi-tcpip/software/bin
+DOS2DSK ?= $(WS)/personal-assets/msxdos2-720k.dsk
 DISK    := build/jcterm-net.dsk
 
 # Files added to the DOS 2 floppy: <host file>=<name on disk>
 DISK_FILES := \
-	build/TELNET.COM=TELNET.COM \
+	build/JCTERM.COM=JCTERM.COM \
 	build/TELNET.TXT=TELNET.TXT \
 	$(NETBIN)/konamiman/TCPIP.COM=TCPIP.COM \
 	$(NETBIN)/konamiman/PING.COM=PING.COM \
@@ -26,7 +28,7 @@ DISK_FILES := \
 
 all: $(DISK)
 
-# --- TELNET.COM ---------------------------------------------------------------
+# --- JCTERM.COM ---------------------------------------------------------------
 
 FUSIONC ?= /opt/fusion-c
 OBJ     := build/obj
@@ -50,12 +52,12 @@ build/msx2ansi.lib: msx2ansi/msx2ansi.asm
 
 # Library order as upstream: fusion.lib comes before SDCC's z80.lib, so the
 # linker takes Fusion-C's sprintf and warns that z80.lib has one too.
-build/TELNET.ihx: $(TELNET_REL) build/msx2ansi.lib
+build/JCTERM.ihx: $(TELNET_REL) build/msx2ansi.lib
 	$(SDCC) $(LDFLAGS) -o $@ $(FUSIONC)/include/crt0_msxdos_advanced.rel \
 		build/msx2ansi.lib $(FUSIONC)/lib/asm.lib $(FUSIONC)/lib/fusion.lib $(TELNET_REL)
 
 # A .COM loads at 0100h; pad gaps with FFh as hex2bin does.
-build/TELNET.COM: build/TELNET.ihx
+build/JCTERM.COM: build/JCTERM.ihx
 	objcopy -I ihex -O binary --gap-fill 0xff $< $@
 	@ls -l $@
 
@@ -75,11 +77,13 @@ $(DISK): $(DOS2DSK) $(foreach f,$(DISK_FILES),$(firstword $(subst =, ,$(f)))) Ma
 # make CMDONLY=1 run only prints the openMSX command (after building).
 # Each switch is on only when it's a nonzero number.
 # $(call OPENMSX,machine and media options)
+# openMSX 22 or newer; openmsx22 is the workspace's wrapper for the Flatpak.
+OPENMSX_BIN ?= $(if $(shell command -v openmsx22),openmsx22,openmsx)
 nonzero = $(shell ([ $$(($(1)+0)) -ne 0 ] && echo 1) 2>/dev/null)
 FS_MODE := $(if $(call nonzero,$(FS)),on,off)
 VIDEO_ON := $(call nonzero,$(VIDEO))
 CMDONLY_ON := $(call nonzero,$(CMDONLY))
-OPENMSX_CMD = openmsx22 -command "set fullscreen $(FS_MODE)" $(1)$(if $(VIDEO_ON), -command "record start {$$v}")
+OPENMSX_CMD = $(OPENMSX_BIN) -command "set fullscreen $(FS_MODE)" $(1)$(if $(VIDEO_ON), -command "record start {$$v}")
 OPENMSX = $(if $(CMDONLY_ON),@)$(if $(VIDEO_ON),mkdir -p videos; v=$(CURDIR)/videos/$@-$$(date +%Y%m%d-%H%M%S).avi; )$(if $(CMDONLY_ON),echo "$(subst ",\",$(OPENMSX_CMD))",$(OPENMSX_CMD)$(if $(VIDEO_ON),; \
 	if [ -f "$$v" ]; then echo "Video created at $$v"; else echo "No video was created"; exit 1; fi))
 
