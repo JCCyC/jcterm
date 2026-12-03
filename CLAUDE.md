@@ -1,0 +1,37 @@
+# jcterm
+
+Goal: an MSX terminal emulator (telnet client) with better support for modern text-mode Linux
+(ncurses apps, xterm/VT100 escape sequences, UTF-8 line drawing, etc.). It starts as a fork of
+ducasp's TELNET 1.34. Workspace docs: `../MSXDEV.md`, `../HARD-EARNED-EXPERIENCE.md`,
+`../docs/unapi-tcpip/README.md` (networking guide; TELNET is in §6).
+
+## Upstream and licence
+
+- TELNET source: `../docs/unapi-tcpip/software/src/ducasp-MSX-Development/UNAPI/TELNET/`
+  (https://github.com/ducasp/MSX-Development, SDCC + Fusion-C). Its ANSI renderer is MSX2ANSI
+  (`.../SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm`, V9938, by Tobias Keizer and ducasp).
+- Licences (both from the source headers): TELNET is BSD-style plus "**may not be sold or used
+  commercially** without permission" and "**source code of derivative works MUST be published**".
+  MSX2ANSI: non-commercial use is free if code changes are published and the original authors are
+  credited; commercial use needs the author's agreement. So jcterm must stay non-commercial, keep
+  the original copyright notices, and have its source published.
+
+## Build and run
+
+- `make` builds `build/jcterm-net.dsk`: the shared MSX-DOS 2 floppy
+  (`../personal-assets/msxdos2-720k.dsk`) plus TELNET.COM 1.34, TELNET.TXT, TCPIP.COM, HGET.COM and
+  `disk/README.TXT`. Upstream binaries come from `../docs/unapi-tcpip/software/` (filled by its `fetch.sh`).
+- `make run`: Philips NMS 8250 + `ASCII_MSX-DOS2` + `smxwifi` on openMSX 22 (`../openmsx22`, the
+  Flatpak; 17.0 has no network device). The run targets take the `FS=1`, `VIDEO=1` and `CMDONLY=1`
+  switches (see `../MSXDEV.md`, "Project Makefile").
+- MSX-DOS 2 needs a 128K mapper, so the Expert can't boot this disk (TELNET itself runs on MSX1
+  under DOS 1).
+- The disk image holds MSXDOS2.SYS/COMMAND2.COM from the user's SD card: don't commit or publish
+  `build/`.
+
+## Verified (2026-12-03)
+
+Headless openMSX 22, NMS 8250: `TCPIP s` shows "ESP TCP-IP UNAPI", network OPEN. `TELNET
+192.168.0.4:2323` against a test server on the host: TELNET replied WILL TTYPE / WILL NAWS, sent
+NAWS 80x25 and TTYPE "ANSI", rendered colours, reverse video and cursor positioning, and sent
+typed keys with CR.
