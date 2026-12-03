@@ -426,6 +426,8 @@ EscapeCode:
 	JP	Z,VT100_SCP
 	CP	#'8'
 	JP	Z,VT100_RCP
+	CP	#'M'
+	JP	Z,VT100_RI				; jcterm: ESC M, Reverse Index
 	JP	PrintText.RLP
 
 
@@ -980,6 +982,7 @@ ANSI_SD.RLP:
 	CALL	V9938_ScrollDown
 	POP	BC
 	DJNZ	ANSI_SD.RLP			; It's the end? No? Repeat!
+	CALL	V9938_SetCursorY	; jcterm: the scroll moved the cursor's VRAM row
 	LD	HL,(#EndAddress)
 	JP	PrintText.RLP
 
@@ -996,6 +999,7 @@ ANSI_SU.RLP:
 	CALL	V9938_ScrollUp
 	POP	BC
 	DJNZ	ANSI_SU.RLP			; It's the end? No? Repeat!
+	CALL	V9938_SetCursorY	; jcterm: the scroll moved the cursor's VRAM row
 	LD	HL,(#EndAddress)
 	JP	PrintText.RLP
 
@@ -1193,6 +1197,25 @@ VT52_HOME:
 	LD	(#CursorRow),A
 	CALL	V9938_SetCursorX
 	CALL	V9938_SetCursorY
+	JP	PrintText.RLP
+
+
+; jcterm: ESC M (Reverse Index), as in VT100: cursor one row up, or on the top
+; row scroll the screen down one line (no scroll regions here). less and other
+; ncurses programs use it to scroll back with TERM=cygwin.
+VT100_RI:
+	LD	A,(#CursorRow)
+	OR	A
+	JR	Z,VT100_RI.SCR
+	DEC	A
+	LD	(#CursorRow),A
+	JR	VT100_RI.SET
+VT100_RI.SCR:
+	PUSH	HL					; Text pointer: V9938_ScrollDown clobbers HL
+	CALL	V9938_ScrollDown
+	POP	HL
+VT100_RI.SET:
+	CALL	V9938_SetCursorY	; Also refreshes the VRAM row after a scroll
 	JP	PrintText.RLP
 
 
