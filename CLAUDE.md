@@ -2,7 +2,8 @@
 
 Goal: an MSX terminal emulator (telnet client) with better support for modern text-mode Linux
 (ncurses apps, xterm/VT100 escape sequences, UTF-8 line drawing, etc.). It starts as a fork of
-ducasp's TELNET 1.34. Workspace docs: `../MSXDEV.md`, `../HARD-EARNED-EXPERIENCE.md`,
+ducasp's TELNET 1.34. Public repo: https://github.com/JCCyC/jcterm (`origin`, branch `main`).
+Workspace docs: `../MSXDEV.md`, `../HARD-EARNED-EXPERIENCE.md`,
 `../docs/unapi-tcpip/README.md` (networking guide; TELNET is in §6).
 
 ## Upstream and licence

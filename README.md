@@ -5,6 +5,8 @@ adapter. Its goal is to work better than its parents when you telnet into a mode
 machine and run full-screen text programs there (ncurses applications such as `mc`, `htop` or
 `nano`).
 
+Source and releases: <https://github.com/JCCyC/jcterm>
+
 It is a fork of two programs by Oduvaldo Pavan Junior (ducasp):
 
 - **TELNET 1.34**, the MSX UNAPI telnet client
@@ -105,6 +107,11 @@ JCTERM bbs.hispamsx.org:23
 ```
 
 ## Building
+
+```sh
+git clone https://github.com/JCCyC/jcterm
+cd jcterm
+```
 
 ### Requirements
 

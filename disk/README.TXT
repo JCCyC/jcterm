@@ -1,4 +1,5 @@
 jcterm test disk: MSX-DOS 2 + jcterm + TCP/IP UNAPI tools
+https://github.com/JCCyC/jcterm
 
 Needs MSX-DOS 2 (128K mapper) and a TCP/IP UNAPI implementation
 (openMSX 22 "smxwifi", GR8NET, ObsoNET, SM-X Wi-Fi...).
