@@ -37,8 +37,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../../fusion-c/header/msx_fusion.h"
-#include "../../fusion-c/header/asm.h"
+#include "msx_fusion.h"
+#include "asm.h"
 #include "UnapiHelper.h"
 #include "print.h"
 

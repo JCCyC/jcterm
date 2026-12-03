@@ -16,11 +16,28 @@ ducasp's TELNET 1.34. Workspace docs: `../MSXDEV.md`, `../HARD-EARNED-EXPERIENCE
   credited; commercial use needs the author's agreement. So jcterm must stay non-commercial, keep
   the original copyright notices, and have its source published.
 
+## Source layout
+
+- `src/`: TELNET 1.34 (`UNAPI/TELNET/src`), `msx2ansi/`: MSX2ANSI 1.7 (`SDCC/MSX2ANSI`), both from
+  ducasp's repo at commit d1e4f43. Commit c3a0f55 holds them unchanged; diff against it to see our
+  changes. Upstream files keep their CRLF line endings.
+- Only the UNAPI build is made. `src/` also holds upstream's BaDCaT/Fossil serial variant
+  (`AOFossilHelper.c`, `16C550CZiModem.c`, `fossil_interface.h`, `-DAO_FOSSIL_ADAPTER`), not built.
+
 ## Build and run
 
-- `make` builds `build/jcterm-net.dsk`: the shared MSX-DOS 2 floppy
-  (`../personal-assets/msxdos2-720k.dsk`) plus TELNET.COM 1.34, TELNET.TXT, TCPIP.COM, HGET.COM and
-  `disk/README.TXT`. Upstream binaries come from `../docs/unapi-tcpip/software/` (filled by its `fetch.sh`).
+- Toolchain: the system SDCC 4.0.0 (`/usr/bin/sdcc`), not MSXgl's 4.6.0. TELNET 1.34 was built
+  with 4.0.0, and 4.2+ changed the calling convention that Fusion-C's and MSX2ANSI's assembly rely on.
+  Fusion-C 1.2 (https://github.com/ericb59/Fusion-C-v1.2, CC BY-SA 4.0) is installed in
+  `/opt/fusion-c` (`FUSIONC=` overrides it), with Konamiman's `asm.lib`/`asm.h` added. Don't put
+  Fusion-C's "modified z80.lib" into the system SDCC: it comes from an older SDCC.
+- `make` compiles `src/*.c`, assembles `msx2ansi/msx2ansi.asm` into `build/msx2ansi.lib`, links
+  `build/TELNET.COM` (`objcopy` replaces hex2bin) and builds `build/jcterm-net.dsk`: the shared
+  MSX-DOS 2 floppy (`../personal-assets/msxdos2-720k.dsk`) plus our TELNET.COM, upstream's TELNET.TXT,
+  TCPIP.COM, HGET.COM and `disk/README.TXT`. Upstream binaries come from
+  `../docs/unapi-tcpip/software/` (filled by its `fetch.sh`).
+- The link warns that `_sprintf` is defined in both `fusion.lib` and SDCC's `z80.lib`. That's
+  expected (upstream had it too): `fusion.lib` comes first, so Fusion-C's `sprintf` is used.
 - `make run`: Philips NMS 8250 + `ASCII_MSX-DOS2` + `smxwifi` on openMSX 22 (`../openmsx22`, the
   Flatpak; 17.0 has no network device). The run targets take the `FS=1`, `VIDEO=1` and `CMDONLY=1`
   switches (see `../MSXDEV.md`, "Project Makefile").
@@ -39,3 +56,6 @@ typed keys with CR.
 `smxwifi` uses the host's sockets, so `TELNET 127.0.0.1` on the MSX reaches the host's own
 telnetd. The user's telnetd listens on 0.0.0.0, but their iptables rules drop non-lo
 connections: that is deliberate, use 127.0.0.1 for tests. Verified: Linux Mint login prompt shown.
+
+Self-built TELNET.COM (26,901 bytes against the release's 27,054, so not byte-identical), same
+headless NMS 8250 run: HISPAMSX ANSI splash rendered, `TELNET 127.0.0.1` reached the login prompt.

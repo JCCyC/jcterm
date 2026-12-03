@@ -37,7 +37,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#include "../../fusion-c/header/msx_fusion.h"
+#include "msx_fusion.h"
 #include "16C550CZiModem.h"
 
 //Our big internal FIFO

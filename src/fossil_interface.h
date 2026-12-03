@@ -37,7 +37,7 @@
 
 #include <stdio.h>
 #include <string.h>
-#include "../header/msx_fusion.h"
+#include "msx_fusion.h"
 
 // Jump Table address
 // Driver routines jump addresses

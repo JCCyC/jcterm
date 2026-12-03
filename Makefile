@@ -1,8 +1,13 @@
 # jcterm: an MSX terminal emulator for modern text-mode Linux.
 #
-# For now this builds the test disk: MSX-DOS 2 + networking tools + ducasp's
-# TELNET 1.34 (the program jcterm starts from), and runs it on openMSX 22
-# with the smxwifi TCP/IP UNAPI device (emulated ESP32 on the host network).
+# Builds TELNET.COM from src/ (ducasp's TELNET 1.34, the program jcterm starts
+# from) and msx2ansi/ (its V9938 ANSI renderer), puts it on the test disk
+# (MSX-DOS 2 + networking tools) and runs that on openMSX 22 with the smxwifi
+# TCP/IP UNAPI device (emulated ESP32 on the host network).
+#
+# Toolchain: the system SDCC 4.0.0 (the version TELNET 1.34 was built with;
+# 4.2+ changed the calling convention that Fusion-C and MSX2ANSI rely on) and
+# Fusion-C 1.2 in $(FUSIONC), with Konamiman's asm.lib/asm.h added to it.
 
 WS      := ..
 NETBIN  := $(WS)/docs/unapi-tcpip/software/bin
@@ -19,10 +24,42 @@ DISK_FILES := \
 
 all: $(DISK)
 
-build/TELNET.COM build/TELNET.TXT: $(NETBIN)/ducasp/TELNET.zip
+# --- TELNET.COM ---------------------------------------------------------------
+
+FUSIONC ?= /opt/fusion-c
+OBJ     := build/obj
+SDCC    := sdcc
+CFLAGS  := -mz80 --opt-code-speed --disable-warning 196 --allow-unsafe-read \
+	-I$(FUSIONC)/header -Imsx2ansi
+LDFLAGS := -mz80 --no-std-crt0 --out-fmt-ihx --code-loc 0x180 --data-loc 0x0
+# The UNAPI build. src/ also holds upstream's BaDCaT/Fossil serial variant
+# (AOFossilHelper.c, 16C550CZiModem.c, -DAO_FOSSIL_ADAPTER), not built here.
+TELNET_SRC := Telnet print UnapiHelper XYMODEM
+TELNET_REL := $(TELNET_SRC:%=$(OBJ)/%.rel)
+
+$(OBJ)/%.rel: src/%.c $(wildcard src/*.h) msx2ansi/msx2ansi.h
+	@mkdir -p $(OBJ)
+	$(SDCC) $(CFLAGS) -c $< -o $@
+
+build/msx2ansi.lib: msx2ansi/msx2ansi.asm
+	@mkdir -p $(OBJ)
+	sdasz80 -o $(OBJ)/msx2ansi.rel $<
+	rm -f $@ && sdar -rc $@ $(OBJ)/msx2ansi.rel
+
+# Library order as upstream: fusion.lib comes before SDCC's z80.lib, so the
+# linker takes Fusion-C's sprintf and warns that z80.lib has one too.
+build/TELNET.ihx: $(TELNET_REL) build/msx2ansi.lib
+	$(SDCC) $(LDFLAGS) -o $@ $(FUSIONC)/include/crt0_msxdos_advanced.rel \
+		build/msx2ansi.lib $(FUSIONC)/lib/asm.lib $(FUSIONC)/lib/fusion.lib $(TELNET_REL)
+
+# A .COM loads at 0100h; pad gaps with FFh as hex2bin does.
+build/TELNET.COM: build/TELNET.ihx
+	objcopy -I ihex -O binary --gap-fill 0xff $< $@
+	@ls -l $@
+
+build/TELNET.TXT: $(NETBIN)/ducasp/TELNET.zip
 	@mkdir -p build
-	unzip -p $< Telnet.com > build/TELNET.COM
-	unzip -p $< README.TXT | sed 's/\r*$$/\r/' > build/TELNET.TXT
+	unzip -p $< README.TXT | sed 's/\r*$$/\r/' > $@
 
 $(DISK): $(DOS2DSK) $(foreach f,$(DISK_FILES),$(firstword $(subst =, ,$(f)))) Makefile
 	@mkdir -p build
@@ -51,6 +88,7 @@ run: $(DISK)
 	$(call OPENMSX,-machine Philips_NMS_8250 -ext ASCII_MSX-DOS2 -ext smxwifi -diska $(CURDIR)/$(DISK))
 
 clean:
-	rm -f build/*.COM build/*.TXT build/*.dsk build/*.tmp
+	rm -rf build/obj build/*.COM build/*.TXT build/*.dsk build/*.tmp build/*.ihx \
+		build/*.lk build/*.map build/*.noi build/*.lib
 
 .PHONY: all run clean

@@ -34,8 +34,8 @@
 --
 */
 
-#include "../../fusion-c/header/io.h"
-#include "../../fusion-c/header/msx_fusion.h"
+#include "io.h"
+#include "msx_fusion.h"
 #include "UnapiHelper.h"
 #include <string.h>
 #include <stdlib.h>

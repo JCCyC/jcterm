@@ -1,6 +1,6 @@
-#include "../../fusion-c/header/asm.h"
+#include "asm.h"
 #include "print.h"
-#include "../../fusion-c/header/msx2ansi.h"
+#include "msx2ansi.h"
 
 unsigned char usingAnsiDrv;
 
