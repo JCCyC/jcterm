@@ -7,6 +7,9 @@ machine and run full-screen text programs there (ncurses applications such as `m
 
 Source and releases: <https://github.com/JCCyC/jcterm>
 
+**Download the latest JCTERM.COM:**
+<https://github.com/JCCyC/jcterm/releases/latest/download/JCTERM.COM>
+
 It is a fork of two programs by Oduvaldo Pavan Junior (ducasp):
 
 - **TELNET 1.34**, the MSX UNAPI telnet client
