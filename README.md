@@ -99,6 +99,21 @@ Don't source it from `~/.profile` for every login, because it would also change 
 terminals. If you want it sourced automatically, keep a separate account for MSX logins and
 source it from that account's `~/.profile`.
 
+#### elinks
+
+elinks doesn't use terminfo, so `TERM=cygwin` doesn't give it line drawing. It has its own
+per-`TERM` setting, and for a terminal name it doesn't know, such as `cygwin`, it falls back to
+"dumb", which draws boxes with `+`, `-` and `|`. Tell it that `cygwin` is a Linux-console-style
+terminal, which makes it send CP437 line-drawing characters, by adding this line to
+`~/.elinks/elinks.conf`:
+
+```
+set terminal.cygwin.type = 2
+```
+
+Or, in elinks, pick Setup → Terminal options → "Linux or compatible" and save. Don't pick
+"VT100": that uses the VT100 line-drawing character set, which jcterm doesn't implement.
+
 ### HispaMSX BBS
 
 TELNET 1.34 opened with a HispaMSX BBS splash screen and a hotkey (H) that dialled it. jcterm
