@@ -37,8 +37,9 @@ Workspace docs: `../MSXDEV.md`, `../HARD-EARNED-EXPERIENCE.md`,
   Fusion-C's "modified z80.lib" into the system SDCC: it comes from an older SDCC.
 - `make` compiles `src/*.c`, assembles `msx2ansi/msx2ansi.asm` into `build/msx2ansi.lib`, links
   `build/JCTERM.COM` (`objcopy` replaces hex2bin) and builds `build/jcterm-net.dsk`: the shared
-  MSX-DOS 2 floppy (`../personal-assets/msxdos2-720k.dsk`) plus JCTERM.COM, upstream's TELNET.TXT,
-  TCPIP.COM, PING.COM, HGET.COM, `disk/AUTOEXEC.BAT` (`MODE 80`) and `disk/README.TXT`. Upstream binaries come from
+  MSX-DOS 2 floppy (`../personal-assets/msxdos2-720k.dsk`) plus JCTERM.COM, upstream's current
+  TELNET.COM and its manual TELNET.TXT (both from ducasp's `BINARY_PACK/TELNET.zip`, now 2.02,
+  which merged jcterm's patches; the user may redistribute it), TCPIP.COM, PING.COM, HGET.COM, `disk/AUTOEXEC.BAT` (`MODE 80`) and `disk/README.TXT`. Upstream binaries come from
   `../docs/unapi-tcpip/software/` (filled by its `fetch.sh`).
 - The link warns that `_sprintf` is defined in both `fusion.lib` and SDCC's `z80.lib`. That's
   expected (upstream had it too): `fusion.lib` comes first, so Fusion-C's `sprintf` is used.

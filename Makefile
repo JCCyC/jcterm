@@ -20,6 +20,7 @@ DISK    := build/jcterm-net.dsk
 DISK_FILES := \
 	build/JCTERM.COM=JCTERM.COM \
 	build/TELNET.TXT=TELNET.TXT \
+	build/TELNET.COM=TELNET.COM \
 	$(NETBIN)/konamiman/TCPIP.COM=TCPIP.COM \
 	$(NETBIN)/konamiman/PING.COM=PING.COM \
 	$(NETBIN)/ducasp/HGET.COM=HGET.COM \
@@ -61,9 +62,15 @@ build/JCTERM.COM: build/JCTERM.ihx
 	objcopy -I ihex -O binary --gap-fill 0xff $< $@
 	@ls -l $@
 
+# Upstream's current TELNET (ducasp's BINARY_PACK/TELNET.zip, 2.02 or later, with
+# jcterm's patches merged) and its manual, to compare with JCTERM.COM.
 build/TELNET.TXT: $(NETBIN)/ducasp/TELNET.zip
 	@mkdir -p build
 	unzip -p $< README.TXT | sed 's/\r*$$/\r/' > $@
+
+build/TELNET.COM: $(NETBIN)/ducasp/TELNET.zip
+	@mkdir -p build
+	unzip -p $< Telnet.com > $@
 
 $(DISK): $(DOS2DSK) $(foreach f,$(DISK_FILES),$(firstword $(subst =, ,$(f)))) Makefile
 	@mkdir -p build

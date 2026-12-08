@@ -183,8 +183,9 @@ the `make` command line:
   ```
 
 - **`NETBIN`**: a directory with the upstream binaries copied to the disk. Its layout is
-  `konamiman/TCPIP.COM`, `konamiman/PING.COM`, `ducasp/HGET.COM` and `ducasp/TELNET.zip`
-  (`TELNET.TXT`, TELNET's manual and licence, is taken from that zip):
+  `konamiman/TCPIP.COM`, `konamiman/PING.COM`, `ducasp/HGET.COM` and `ducasp/TELNET.zip`,
+  upstream's current TELNET pack. The disk gets its `TELNET.COM` (2.02 or later, with jcterm's
+  changes merged as options), for comparison, and its manual and licence as `TELNET.TXT`:
 
   ```sh
   mkdir -p netbin/konamiman netbin/ducasp

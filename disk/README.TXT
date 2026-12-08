@@ -18,10 +18,12 @@ console's F-key codes, and HOME/INS/DEL send ESC[1~/ESC[2~/ESC[3~: use
 TERM=cygwin on the host (TERM=linux breaks line drawing); jcterm's
 README.md has a msxvars file that sets it. TELNET's own commands
 moved to CTRL: CTRL+F1 file transfer, CTRL+F2 local echo,
-CTRL+F3 CR/CRLF, CTRL+F5 quit (TELNET.TXT still says F1, F2, F3, F5).
+CTRL+F3 CR/CRLF, CTRL+F5 quit.
 
-TELNET.TXT is the manual (options a, r, o, c) and licence of TELNET,
-which jcterm is forked from: TELNET 1.34 (c) 2019-2020 Oduvaldo Pavan
-Junior, MSX2ANSI by Tobias Keizer and Oduvaldo Pavan Junior.
+TELNET.COM is upstream's current TELNET (2.02 or later), which merged
+jcterm's changes as terminal profiles (CTRL+SHIFT+F5 = CYGWIN);
+TELNET.TXT is its manual (options a, r, o, c) and licence. jcterm is
+forked from TELNET 1.34 (c) 2019-2020 Oduvaldo Pavan Junior,
+MSX2ANSI by Tobias Keizer and Oduvaldo Pavan Junior.
 TCPIP.COM and PING.COM (c) Konamiman.
 HGET 1.3 by Oduvaldo Pavan Junior, from Konamiman's HGET.
