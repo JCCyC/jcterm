@@ -1273,11 +1273,15 @@ CBTabSub.SCP:
 
 
 ; jcterm: PrintCharSub - print the character in A at the cursor and advance it.
-; Like a VT100/xterm, the wrap is deferred: a character printed in the last
-; column leaves the cursor there and sets WrapPending, and only the next
-; printable character goes to the next line (scrolling if needed). So a status
-; line drawn on the last row doesn't scroll the screen. Any cursor move clears
-; WrapPending (V9938_SetCursorX/Y). Clobbers everything but IX/IY.
+; A character printed in the last column wraps to the next line at once, as
+; the host's terminfo (cygwin, ansi: am without xenl) says: ncurses (htop) writes
+; full rows and counts on it. The exception is the bottom-right corner: there the
+; wrap is deferred, as on VT100/xterm. The cursor stays in the corner with
+; WrapPending set, and only the next printable character scrolls and goes to the
+; next line, so a status line drawn on the last row (elinks) doesn't scroll the
+; screen. ncurses never prints in that corner with am set (it uses ESC[@ there),
+; so it doesn't see the difference. Any cursor move clears WrapPending
+; (V9938_SetCursorX/Y). Clobbers everything but IX/IY.
 PrintCharSub:
 	LD	(#LastChar),A
 	LD	C,A						; Save the character
@@ -1294,11 +1298,18 @@ PrintCharSub.PRT:
 	CALL	V9938_PrintChar		; Call the print routine for our chip
 	LD	A,(#CursorCol)			; Get Current Cursor Position
 	CP	#79
-	JR	NC,PrintCharSub.LST		; Last column? Then defer the wrap
+	JR	NC,PrintCharSub.LST		; Last column? Then wrap
 	INC	A						; Otherwise next column
 	LD	(#CursorCol),A
 	JP	V9938_SetCursorX		; Set cursor on screen, it returns for us
 PrintCharSub.LST:
+	LD	A,(#CursorRow)
+	CP	#24
+	JR	NC,PrintCharSub.DEF		; Last row? Then defer the wrap
+	XOR	A
+	LD	(#CursorCol),A			; Otherwise first column...
+	JP	LFeedSub				; ...of the next line, it returns for us
+PrintCharSub.DEF:
 	LD	A,#1
 	LD	(#WrapPending),A		; Cursor stays in the last column
 	RET

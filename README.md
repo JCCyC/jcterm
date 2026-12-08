@@ -28,7 +28,9 @@ assistant.
 - **TELNET's own commands moved to CTRL.** They are now CTRL+F1 (file transfer), CTRL+F2 (local
   echo), CTRL+F3 (CR or CR+LF) and CTRL+F5 (quit). Plain F-keys go to the remote program.
 - **Rendering fixes in MSX2ANSI**:
-  - the wrap after the last column is deferred, as on VT100/xterm;
+  - the wrap after the last column is immediate, as `TERM=cygwin` says (htop relies on it),
+    except in the bottom-right corner, where it's deferred as on VT100/xterm, so a full last
+    row (elinks' status bar) doesn't scroll the screen;
   - `ESC M` (reverse index) is supported;
   - after `ESC[S`/`ESC[T` scrolls, text is drawn on the right row;
   - the colour lookup table is aligned to a 256-byte page.
