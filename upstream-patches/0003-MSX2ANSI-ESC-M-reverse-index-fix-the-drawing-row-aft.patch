@@ -1,0 +1,78 @@
+From 379f706dc57b7b0f3499fbfb86eabef4152c6e35 Mon Sep 17 00:00:00 2001
+From: Juan Carlos Castro y Castro <jccyc1965@gmail.com>
+Date: Thu, 3 Dec 2026 09:04:11 -0300
+Subject: [PATCH] MSX2ANSI: ESC M (reverse index); fix the drawing row after
+ ESC[S/ESC[T
+
+ESC M moves the cursor up a row, or scrolls the screen down one line on
+the top row (no scroll regions). TERM=cygwin uses it, so scrolling back
+in less only redrew the top line before. It saves HL itself because
+V9938_ScrollDown clobbers it.
+
+ESC[S and ESC[T scrolled without refreshing the cursor's VRAM row, so
+text printed right after them came out one row off. They now call
+V9938_SetCursorY, as LFeedSub does.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ msx2ansi/msx2ansi.asm | 23 +++++++++++++++++++++++
+ 1 file changed, 23 insertions(+)
+
+diff --git a/SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm b/SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm
+index 7294b78..72ef6c2 100644
+--- a/SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm
++++ b/SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm
+@@ -426,6 +426,8 @@ EscapeCode:
+ 	JP	Z,VT100_SCP
+ 	CP	#'8'
+ 	JP	Z,VT100_RCP
++	CP	#'M'
++	JP	Z,VT100_RI				; jcterm: ESC M, Reverse Index
+ 	JP	PrintText.RLP
+ 
+ 
+@@ -980,6 +982,7 @@ ANSI_SD.RLP:
+ 	CALL	V9938_ScrollDown
+ 	POP	BC
+ 	DJNZ	ANSI_SD.RLP			; It's the end? No? Repeat!
++	CALL	V9938_SetCursorY	; jcterm: the scroll moved the cursor's VRAM row
+ 	LD	HL,(#EndAddress)
+ 	JP	PrintText.RLP
+ 
+@@ -996,6 +999,7 @@ ANSI_SU.RLP:
+ 	CALL	V9938_ScrollUp
+ 	POP	BC
+ 	DJNZ	ANSI_SU.RLP			; It's the end? No? Repeat!
++	CALL	V9938_SetCursorY	; jcterm: the scroll moved the cursor's VRAM row
+ 	LD	HL,(#EndAddress)
+ 	JP	PrintText.RLP
+ 
+@@ -1196,6 +1200,25 @@ VT52_HOME:
+ 	JP	PrintText.RLP
+ 
+ 
++; jcterm: ESC M (Reverse Index), as in VT100: cursor one row up, or on the top
++; row scroll the screen down one line (no scroll regions here). less and other
++; ncurses programs use it to scroll back with TERM=cygwin.
++VT100_RI:
++	LD	A,(#CursorRow)
++	OR	A
++	JR	Z,VT100_RI.SCR
++	DEC	A
++	LD	(#CursorRow),A
++	JR	VT100_RI.SET
++VT100_RI.SCR:
++	PUSH	HL					; Text pointer: V9938_ScrollDown clobbers HL
++	CALL	V9938_ScrollDown
++	POP	HL
++VT100_RI.SET:
++	CALL	V9938_SetCursorY	; Also refreshes the VRAM row after a scroll
++	JP	PrintText.RLP
++
++
+ VT100_SCP:
+ 	LD	(#EndAddress),HL
+ 	JP	ANSI_SCP
+-- 
+2.34.1
+

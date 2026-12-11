@@ -1,0 +1,71 @@
+From db35cb3fe9e38abd71f3113c819d9f4b05ef9d11 Mon Sep 17 00:00:00 2001
+From: Juan Carlos Castro y Castro <jccyc1965@gmail.com>
+Date: Tue, 8 Dec 2026 20:08:44 -0300
+Subject: [PATCH] MSX2ANSI: wrap at once, except in the bottom-right corner
+
+TERM=cygwin (like ansi) has am without xenl: the wrap after the last column
+is immediate. ncurses (htop) writes full rows and counts on that, so the
+deferred wrap left its cursor a row behind and garbled the screen. elinks
+ignores terminfo and fills the bottom row, so an immediate wrap there
+scrolled its status bar away. Now a character in column 80 wraps at once,
+except in the bottom-right corner, where the wrap stays deferred. ncurses
+never prints there with am set (it uses ESC[@), so both are drawn right.
+Checked by replaying captured htop and elinks output (80x25, TERM=cygwin)
+to jcterm on the NMS 8250 in openMSX.
+
+This narrows 0001 (deferred wrap) to the bottom-right corner; elsewhere
+the wrap is immediate again, as in 1.7.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../SOURCECODE/msx2ansi.asm | 23 +++++++++++++++++------
+ 1 file changed, 17 insertions(+), 6 deletions(-)
+
+diff --git a/SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm b/SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm
+index 72ef6c2..3ea91ba 100644
+--- a/SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm
++++ b/SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm
+@@ -1273,11 +1273,15 @@ CBTabSub.SCP:
+ 
+ 
+ ; jcterm: PrintCharSub - print the character in A at the cursor and advance it.
+-; Like a VT100/xterm, the wrap is deferred: a character printed in the last
+-; column leaves the cursor there and sets WrapPending, and only the next
+-; printable character goes to the next line (scrolling if needed). So a status
+-; line drawn on the last row doesn't scroll the screen. Any cursor move clears
+-; WrapPending (V9938_SetCursorX/Y). Clobbers everything but IX/IY.
++; A character printed in the last column wraps to the next line at once, as
++; the host's terminfo (cygwin, ansi: am without xenl) says: ncurses (htop) writes
++; full rows and counts on it. The exception is the bottom-right corner: there the
++; wrap is deferred, as on VT100/xterm. The cursor stays in the corner with
++; WrapPending set, and only the next printable character scrolls and goes to the
++; next line, so a status line drawn on the last row (elinks) doesn't scroll the
++; screen. ncurses never prints in that corner with am set (it uses ESC[@ there),
++; so it doesn't see the difference. Any cursor move clears WrapPending
++; (V9938_SetCursorX/Y). Clobbers everything but IX/IY.
+ PrintCharSub:
+ 	LD	(#LastChar),A
+ 	LD	C,A						; Save the character
+@@ -1294,11 +1298,18 @@ PrintCharSub.PRT:
+ 	CALL	V9938_PrintChar		; Call the print routine for our chip
+ 	LD	A,(#CursorCol)			; Get Current Cursor Position
+ 	CP	#79
+-	JR	NC,PrintCharSub.LST		; Last column? Then defer the wrap
++	JR	NC,PrintCharSub.LST		; Last column? Then wrap
+ 	INC	A						; Otherwise next column
+ 	LD	(#CursorCol),A
+ 	JP	V9938_SetCursorX		; Set cursor on screen, it returns for us
+ PrintCharSub.LST:
++	LD	A,(#CursorRow)
++	CP	#24
++	JR	NC,PrintCharSub.DEF		; Last row? Then defer the wrap
++	XOR	A
++	LD	(#CursorCol),A			; Otherwise first column...
++	JP	LFeedSub				; ...of the next line, it returns for us
++PrintCharSub.DEF:
+ 	LD	A,#1
+ 	LD	(#WrapPending),A		; Cursor stays in the last column
+ 	RET
+-- 
+2.34.1
+

@@ -1,0 +1,136 @@
+From a4d7ec8bac93b6f6742879a1320855dbe3ffc4c7 Mon Sep 17 00:00:00 2001
+From: Juan Carlos Castro y Castro <jccyc1965@gmail.com>
+Date: Thu, 3 Dec 2026 07:55:54 -0300
+Subject: [PATCH] MSX2ANSI: keep the color lookup table inside one 256-byte
+ page
+
+V9938_PrintChar looks colors up with ADD A,#ColorTable / LD E,A and D
+fixed, so the 4-byte table must not cross a page. Upstream was placed
+there by luck; the deferred-wrap change moved it to 43FFh and garbled
+every character. .bndry doesn't help: the linker doesn't align the
+module itself.
+
+Now PrintChar reads a copy at the 4-byte-aligned address inside a 7-byte
+ColorBuf, which can't cross a page. ColorFix (at init) finds it and
+patches PrintChar's lookups; V9938_SetColors refreshes it via ColorCopy,
+which keeps BC/DE/HL because ANSI_SGR walks its parameters with DE.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ msx2ansi/msx2ansi.asm | 47 ++++++++++++++++++++++++++++++++++++++-----
+ 1 file changed, 42 insertions(+), 5 deletions(-)
+
+diff --git a/SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm b/SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm
+index 8e66cef..7294b78 100644
+--- a/SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm
++++ b/SDCC/MSX2ANSI/SOURCECODE/msx2ansi.asm
+@@ -1386,6 +1386,7 @@ CALSUB:
+ 
+ 
+ V9938_Init:
++	CALL	ColorFix			; jcterm: page-safe color table for V9938_PrintChar
+ 	LD	A,#0x07
+ 	LD	IX,#0x005F
+ 	CALL	_BIOS_C				; Interslot call to set screen 7		
+@@ -1559,6 +1560,38 @@ V9938_CursorColor.CCLRLOOP:
+ 	RET
+ 
+ 
++; jcterm: V9938_PrintChar looks colors up with ADD A,#<table> / LD E,A, with D
++; fixed, so its table must not cross a 256-byte page. Where ColorTable lands
++; depends on the size of all the code before it (upstream was lucky; a 1-byte
++; change put it at 43FFh and garbled every character). So PrintChar reads a
++; copy at the 4-byte-aligned address inside ColorBuf, which can't cross a page:
++; ColorFix finds it and patches PrintChar's lookups, ColorCopy refreshes it.
++ColorFix:
++	LD	HL,#ColorBuf+3
++	LD	A,L
++	AND	#0xFC
++	LD	L,A						; HL = (ColorBuf+3) & ~3, inside ColorBuf
++	LD	(#ColorSafe),HL
++	LD	(#V9938_PrintChar.CT0+1),HL	; LD DE,#nn
++	LD	A,L
++	LD	(#V9938_PrintChar.CT1+1),A	; ADD A,#n
++	LD	(#V9938_PrintChar.CT2+1),A
++	LD	(#V9938_PrintChar.CT3+1),A
++	LD	(#V9938_PrintChar.CT4+1),A
++ColorCopy:						; Keeps BC, DE, HL: ANSI_SGR walks its parameters with DE
++	PUSH	BC
++	PUSH	DE
++	PUSH	HL
++	LD	HL,#ColorTable
++	LD	DE,(#ColorSafe)
++	LD	BC,#4
++	LDIR
++	POP	HL
++	POP	DE
++	POP	BC
++	RET
++
++
+ V9938_PrintChar:
+ 	LD	B,A
+ 	LD	A,(#Concealed)
+@@ -1576,12 +1609,12 @@ V9938_PrintChar:
+ 	ADD	HL,HL
+ 	ADD	HL,HL					; Each caracter is composed of 8 bytes, thus multiply by 8
+ 	ADD	HL,DE					; Add to font table start address and we got our character
+-	LD	DE,#ColorTable			; Color Table address in DE
++V9938_PrintChar.CT0:	LD	DE,#ColorTable	; Color Table address in DE (jcterm: patched by ColorFix)
+ 	LD	A,(HL)					; First line of this character in A
+ 	AND	#0b11000000				; Dealing with the 8th and 7th bits, we are going to print every two pixels, left to right
+ 	RLCA
+ 	RLCA
+-	ADD	A,#ColorTable			; Ok, so this is the base of color table (back/back, back/fore, fore/back, fore/fore) depending on each pixel
++V9938_PrintChar.CT1:	ADD	A,#ColorTable			; Ok, so this is the base of color table (back/back, back/fore, fore/back, fore/fore) depending on each pixel (jcterm: patched by ColorFix)
+ 	LD	E,A						; move it to E
+ 	LD	A,(DE)					; And A has the result of the two pixels
+ 	LD	(#HMMC_CMD.CLR),A		; Move it to HMMC color pair (the first two pixels of HMMC operation)
+@@ -1592,7 +1625,7 @@ V9938_PrintChar.BP0:	LD	A,(HL)
+ 	AND	#0b11000000				; Dealing with the 8th and 7th bits, we are going to print every two pixels, left to right
+ 	RLCA
+ 	RLCA
+-	ADD	A,#ColorTable			; Ok, so this is the base of color table (back/back, back/fore, fore/back, fore/fore) depending on each pixel
++V9938_PrintChar.CT2:	ADD	A,#ColorTable			; Ok, so this is the base of color table (back/back, back/fore, fore/back, fore/fore) depending on each pixel (jcterm: patched by ColorFix)
+ 	LD	E,A						; move it to E
+ 	LD	A,(DE)					; And A has the result of the two pixels
+ 	OUT	(C),A					; Send it
+@@ -1602,7 +1635,7 @@ V9938_PrintChar.BP1:	LD	A,(HL)
+ 	RRCA
+ 	RRCA
+ 	RRCA
+-	ADD	A,#ColorTable			; Ok, so this is the base of color table (back/back, back/fore, fore/back, fore/fore) depending on each pixel
++V9938_PrintChar.CT3:	ADD	A,#ColorTable			; Ok, so this is the base of color table (back/back, back/fore, fore/back, fore/fore) depending on each pixel (jcterm: patched by ColorFix)
+ 	LD	E,A						; move it to E
+ 	LD	A,(DE)					; And A has the result of the two pixels
+ 	OUT	(C),A					; Send it
+@@ -1610,7 +1643,7 @@ V9938_PrintChar.BP2:	LD	A,(HL)
+ 	AND	#0b00001100				; Now we are dealing with the 3rd and 4th bits
+ 	RRCA
+ 	RRCA
+-	ADD	A,#ColorTable			; Ok, so this is the base of color table (back/back, back/fore, fore/back, fore/fore) depending on each pixel
++V9938_PrintChar.CT4:	ADD	A,#ColorTable			; Ok, so this is the base of color table (back/back, back/fore, fore/back, fore/fore) depending on each pixel (jcterm: patched by ColorFix)
+ 	LD	E,A						; move it to E
+ 	LD	A,(DE)					; And A has the result of the two pixels
+ 	OUT	(C),A					; Send it (characters are contained in bits 8 to 3 (including), bits 1 and 2 are not used, 6 bits wide font
+@@ -2263,6 +2296,7 @@ V9938_SetColors.NHA:	LD	B,A ; Ok, palete color index in B
+ 	LD	(#ColorTable+02),A		; Color table 2 -> Foreground and Background
+ 	LD	A,(#FontColor)
+ 	LD	(#ColorTable+03),A		; Color table 3 -> Foreground and Foreground
++	CALL	ColorCopy			; jcterm: refresh the copy V9938_PrintChar reads
+ 	;OPJ - Sprite Cursor added
+ 	JP	V9938_CursorColor
+ 
+@@ -2760,6 +2794,9 @@ Parameters.PPT:	.dw	#Parameters.PRM
+ Parameters.PRM:	.db	#0x00,#0x00,#0x00,#0x00,#0x00,#0x00,#0x00,#0x00
+ 
+ ColorTable:	.db	#0x00,#0x0F,#0xF0,#0xFF
++; jcterm: page-safe copy of ColorTable for V9938_PrintChar (see ColorFix)
++ColorBuf:	.db	#0x00,#0x0F,#0xF0,#0xFF,#0x00,#0x0F,#0xF0
++ColorSafe:	.dw	#ColorBuf		; Address of the copy inside ColorBuf, set by ColorFix
+ 
+ SPRITEPOS.X:	.db #0x00
+ 
+-- 
+2.34.1
+

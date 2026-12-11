@@ -1,3 +1,5 @@
 /build/
 # make VIDEO=1 run*
 /videos/
+# zipped copy of upstream-patches/, to send upstream
+/upstream-patches.zip

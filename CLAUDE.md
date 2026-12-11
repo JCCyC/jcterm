@@ -25,6 +25,10 @@ Workspace docs: `../MSXDEV.md`, `../HARD-EARNED-EXPERIENCE.md`,
 - `src/`: TELNET 1.34 (`UNAPI/TELNET/src`), `msx2ansi/`: MSX2ANSI 1.7 (`SDCC/MSX2ANSI`), both from
   ducasp's repo at commit d1e4f43. Commit c3a0f55 holds them unchanged; diff against it to see our
   changes. Upstream files keep their CRLF line endings.
+- `upstream-patches/`: jcterm's fixes as `git am --keep-cr` patches for ducasp's repo at d1e4f43
+  (its paths), with a `README.txt` for him. Make a new one by applying the series to upstream's
+  file in a scratch repo, then `git am -p2 --directory=...` the jcterm commit and `format-patch`;
+  the series' result must match jcterm's file byte for byte. `upstream-patches.zip` is ignored.
 - Only the UNAPI build is made. `src/` also holds upstream's BaDCaT/Fossil serial variant
   (`AOFossilHelper.c`, `16C550CZiModem.c`, `fossil_interface.h`, `-DAO_FOSSIL_ADAPTER`), not built.
 
