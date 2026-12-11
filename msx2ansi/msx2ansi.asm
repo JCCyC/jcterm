@@ -1092,12 +1092,24 @@ ANSI_SGR.RFC:
 	LD	A,#37
 ANSI_SGR.SFC:	
 	SUB	#30
+	LD	C,A
+	LD	A,(#Reversed)			; jcterm: in reverse video ForeColor and BackColor
+	OR	A						; are swapped, so a colour set then goes to the other one
+	JR	NZ,ANSI_SGR.SBC1
+ANSI_SGR.SFC1:
+	LD	A,C
 	LD	(#ForeColor),A
 	JR	ANSI_SGR.CLR
 ANSI_SGR.RBC:
 	LD	A,#40
 ANSI_SGR.SBC:	
 	SUB	#40
+	LD	C,A
+	LD	A,(#Reversed)
+	OR	A
+	JR	NZ,ANSI_SGR.SFC1
+ANSI_SGR.SBC1:
+	LD	A,C
 	LD	(#BackColor),A
 	JR	ANSI_SGR.CLR
 ANSI_SGR.CLR:	
