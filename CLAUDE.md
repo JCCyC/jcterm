@@ -33,8 +33,11 @@ Workspace docs: `../MSXDEV.md`, `../HARD-EARNED-EXPERIENCE.md`,
   copies it there (sudo), so give them the command.
 - Fixes go upstream as `git am --keep-cr` patches against ducasp's repo (its paths): apply the
   jcterm commit to a scratch clone with `git am -p2 --directory=...` and `format-patch`; the
-  result must match jcterm's file byte for byte. The earlier series (`upstream-patches/`, for
-  d1e4f43) was merged and removed; it is in git history.
+  result must match jcterm's file byte for byte. Files that sit outside `UNAPI/TELNET/src` upstream
+  (`src/README.MD` is `UNAPI/TELNET/README.MD`) are copied into a scratch clone at their own paths
+  instead. The current series is in `upstream-patches/` (against 2916ed9, with README.txt; the
+  ignored `upstream-patches.zip` is its zipped copy). The earlier series (for d1e4f43) was merged
+  and removed; it is in git history.
 - Only the UNAPI build is made. `src/` also holds upstream's BaDCaT/Fossil serial variant
   (`AOFossilHelper.c`, `16C550CZiModem.c`, `fossil_interface.h`, `-DAO_FOSSIL_ADAPTER`), not built.
 
