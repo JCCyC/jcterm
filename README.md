@@ -58,12 +58,16 @@ LINUX profile (Linux console keys, deferred wrap, custom tab stops, Backspace se
 in, then press CTRL+SHIFT+F5 again at the shell prompt. That types
 
 ```sh
-export LANG=C; export LANGUAGE=en; export TERM=linux
+export LANG=C; export LANGUAGE=en; export TERM=linux; export NCURSES_GPM_TERMS=
 ```
 
 `LANG=C` stops programs from sending UTF-8, which TELNET would draw as two or three CP437
 glyphs per character. `LANGUAGE=en` keeps messages in English, since accented letters would be
 lost. `TERM=linux` matches the profile's keys, and MSX2ANSI draws its line-drawing characters.
+An empty `NCURSES_GPM_TERMS` stops ncurses from using a GPM mouse daemon on the host (GPM only
+works on a real console). With TERM=linux and gpm running, ncurses opens GPM, gpm drops the
+connection, and ncurses then waits for a key forever, so htop and similar programs only refresh
+when a key is pressed.
 
 ## Building
 

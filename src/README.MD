@@ -382,10 +382,13 @@ toggles deferred/immediate wrap at runtime.
 In the LINUX profile, pressing CTRL+SHIFT+F5 again sends:
 
 ```sh
-export LANG=C; export LANGUAGE=en; export TERM=linux
+export LANG=C; export LANGUAGE=en; export TERM=linux; export NCURSES_GPM_TERMS=
 ```
 
 Press it at a Linux shell prompt. The first press only switches the profile.
+`NCURSES_GPM_TERMS=` (empty) stops ncurses from using a GPM mouse daemon on
+the host: GPM only works on a real console, and when it drops the connection
+ncurses waits for a key forever, so programs such as htop stop refreshing.
 
 ## Special keys
 

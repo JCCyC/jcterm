@@ -15,7 +15,8 @@ Needs MSX-DOS 2 (128K mapper) and a TCP/IP UNAPI implementation
 AUTOEXEC.BAT sets MODE 80 (80-column text) at boot.
 JCTERM is TELNET 2.03 built from source; TELMAN.TXT is its manual.
 For a Linux host press CTRL+SHIFT+F5 (LINUX profile), log in, and
-press it again at the prompt to set LANG=C, LANGUAGE=en, TERM=linux.
+press it again at the prompt to set LANG=C, LANGUAGE=en, TERM=linux
+and an empty NCURSES_GPM_TERMS (else htop may not refresh).
 
 TELNET.COM is upstream's released TELNET, to compare with JCTERM;
 TELNET.TXT is its changelog and licence.
