@@ -20,9 +20,9 @@ README.md has a msxvars file that sets it. TELNET's own commands
 moved to CTRL: CTRL+F1 file transfer, CTRL+F2 local echo,
 CTRL+F3 CR/CRLF, CTRL+F5 quit.
 
-TELNET.COM is upstream's current TELNET (2.02 or later), which merged
-jcterm's changes as terminal profiles (CTRL+SHIFT+F5 = CYGWIN);
-TELNET.TXT is its manual (options a, r, o, c) and licence. jcterm is
+TELNET.COM is upstream's current TELNET (2.03 or later), which merged
+jcterm's changes as terminal profiles (CTRL+SHIFT+F5 = LINUX);
+TELMAN.TXT is its manual, TELNET.TXT its changelog and licence. jcterm is
 forked from TELNET 1.34 (c) 2019-2020 Oduvaldo Pavan Junior,
 MSX2ANSI by Tobias Keizer and Oduvaldo Pavan Junior.
 TCPIP.COM and PING.COM (c) Konamiman.
