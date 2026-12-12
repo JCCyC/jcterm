@@ -1,9 +1,65 @@
-# TELNET v1.34
+# TELNET v2.03
 
-(c)2019-2020 Oduvaldo Pavan Junior - ducasp@gmail.com
+(c)2019-2026 Oduvaldo Pavan Junior / Piter Punk / JCCyC - github.com/ducasp
 
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/R6R2BRGX6)
+
+# CHANGELOG v2.03
+    - Renamed the CYGWIN profile to LINUX and changed its setup line to
+      `export TERM=linux`. LINUX uses deferred wrap and custom tab stops;
+      BBS ANSI and BBS XTERM keep immediate wrap and fixed tabs.
+    - Added DECSTBM scroll regions, auto-wrap control and custom tabs through
+      the updated MSX2ANSI library.
+    - Updated MSX2ANSI with underline, double underline and strike-through
+      (SGR 4/21/24/9/29), including decorated blink.
+    - SHIFT+TAB now sends `ESC Tab` in LINUX (matching the Linux console
+      `kcbt`) and `ESC[Z` in the BBS profiles.
+    - SHIFT+HOME sends End, SELECT alone is consumed instead of sending
+      CTRL+X, and SELECT+UP/DOWN send Page Up/Page Down.
+    - Backspace sends `0x7F` in LINUX.
+
+# CHANGELOG v2.02
+    - Added three terminal profiles: BBS ANSI, BBS XTERM and CYGWIN. BBS ANSI
+      matches SyncTERM: F1-F5 are `ESC[11~`..`ESC[15~`, HOME is `ESC[H`,
+      INS is `ESC[@`, and DEL is `0x7F`. BBS XTERM uses xterm keys. CYGWIN
+      uses the Linux console keys.
+    - CTRL+SHIFT+F3/F4/F5 select the profiles. TELNET starts in BBS ANSI.
+      All profiles start with deferred wrap off; CTRL+F4 turns deferred wrap
+      on for the current session.
+    - The client's own commands remain CTRL+F1/F2/F3/F5: file transfer,
+      echo, CR/CR-LF and exit. CTRL+HOME and CTRL+INS still send CTRL+K and
+      CTRL+R. Pressing CTRL+SHIFT+F5 while already in CYGWIN sends the Linux
+      shell setup line.
+    - F6-F10 (`SHIFT+F1-F5`) and F11/F12 (`CTRL+SHIFT+F1/F2`) keep their
+      existing sequences.
+
+# CHANGELOG v2.01
+    - Updated MSX2ANSI with DEC Special Graphics (ACS) line drawing.
+    - Function keys now send the Linux console sequences: F1-F5 are
+      `ESC[[A`..`ESC[[E`, SHIFT+F1-F5 send F6-F10, CTRL+SHIFT+F1/F2 send
+      F11/F12, and HOME, INS and DEL send ESC[1~, ESC[2~ and ESC[3~.
+    - The client's own commands moved to CTRL+F1/F2/F3/F5: file transfer,
+      echo, CR/CR-LF and exit. CTRL+F4 toggles deferred/immediate wrap.
+      CTRL+HOME and CTRL+INS still send CTRL+K and CTRL+R.
+    - MSX2ANSI now uses deferred wrap by default, like VT100/xterm: the cursor
+      stays in column 80 and the next printable character wraps. CTRL+F4
+      switches between deferred and immediate wrap.
+    - Added ESC M reverse index, so `less` and other curses programs can
+      scroll back correctly with TERM=cygwin/linux.
+    - The ANSI color table now stays inside one 256-byte page, so a future
+      library layout change cannot garble the text.
+    - Function-key mapping, deferred wrap and ESC M are based on JCCyC's
+      original draft and implementation. Thanks to Juan Carlos Castro y
+      Castro.
+
+# CHANGELOG v2.00
+    - Added the b switch to disable blink support for faster rendering.
+    - ANSI rendering now requires 128KB VRAM because the V9938 interleaves
+      accesses between its two 64KB banks. MSX2 machines with 64KB VRAM fall
+      back to SCREEN 0 at 80 columns with the CP437 font.
+    - Removed the HispaMSX anniversary prompt; TELNET now connects directly.
+    - Updated version and copyright.
 
 # CHANGELOG v1.34
     - HispaMSX BBS is celebrating its 15th anniversary! So do we, this version
@@ -254,7 +310,7 @@ How is it different than TCPCON? Why not keep using it?
 
     - It implement telnet negotiations, as such, echo is used as the other end
       requests (no need to turn on or off manually), tell terminal type (Dumb
-      if MSX1 or xterm 16 colors otherwise), tell window size as 40x24 (MSX1) 
+      if MSX1 or ANSI otherwise), tell window size as 40x24 (MSX1) 
       or 80x24 (MSX1 with external 80 columns adapter and screen set to 80
       columns before executing this software) or 80x25 if MSX2 or better.
       
@@ -311,29 +367,86 @@ Example to connect to rainmaker:
 
 telnet rainmaker.wunderground.com:23
 
-Most keys and CTRL+KEY combinations are sent to the telnet server.
+The active profile controls these keys:
 
-To exit the program, press F5.
+| Profile | Select with | F1-F5 | HOME | End | PgUp/PgDn | INS | DEL | Wrap | Tabs |
+|---|---|---|---|---|---|---|---|---|---|
+| BBS ANSI | CTRL+SHIFT+F3 | `ESC[11~`..`ESC[15~` | `ESC[H` | `ESC[K` | `ESC[V`/`ESC[U` | `ESC[@` | `0x7F` | Immediate | Fixed |
+| BBS XTERM | CTRL+SHIFT+F4 | `ESCOP`..`ESCOS`, `ESC[15~` | `ESCOH` | `ESCOF` | `ESC[5~`/`ESC[6~` | `ESC[2~` | `ESC[3~` | Immediate | Fixed |
+| LINUX | CTRL+SHIFT+F5 | `ESC[[A`..`ESC[[E` | `ESC[1~` | `ESC[4~` | `ESC[5~`/`ESC[6~` | `ESC[2~` | `ESC[3~` | Deferred | Custom |
 
-By default, echo is ON if server do not negotiate echo, and it will be ON or
-OFF following the server negotiation request. If for some reason that do not
-work, you can press F2 to change the current echo state.
+TELNET starts in BBS ANSI. BBS ANSI and BBS XTERM use immediate wrap and fixed
+8-column tabs. LINUX uses deferred wrap and custom tab stops. CTRL+F4 still
+toggles deferred/immediate wrap at runtime.
 
-By default, program will send only CR upon pressing ENTER. If that doesn't work
-for the server/BBS you are using, press F3 to change this behavior (there are
-two possible behaviors: default, send only CR, non-default, send CR-LF).
+In the LINUX profile, pressing CTRL+SHIFT+F5 again sends:
+
+```sh
+export LANG=C; export LANGUAGE=en; export TERM=linux
+```
+
+Press it at a Linux shell prompt. The first press only switches the profile.
+
+## Special keys
+
+F1-F5, HOME, INS and DEL use the active profile. The profile table above shows
+their sequences.
+
+| Key | Action |
+|---|---|
+| F1-F5 | Active profile's F1-F5 |
+| HOME | Home |
+| SHIFT+HOME | End |
+| SELECT+UP | Page Up |
+| SELECT+DOWN | Page Down |
+| INS | Insert |
+| DEL | Delete |
+| SHIFT+TAB | LINUX: `ESC Tab`; ANSI/XTERM: `ESC[Z` |
+| Arrows | Cursor keys |
+| SHIFT+F1-F5 | F6-F10 |
+| CTRL+SHIFT+F1/F2 | F11/F12 |
+| CTRL+HOME | CTRL+K |
+| CTRL+INS | CTRL+R |
+
+The client's own commands:
+
+| Key | Action |
+|---|---|
+| CTRL+F1 | File transfer |
+| CTRL+F2 | Echo on/off |
+| CTRL+F3 | CR/CR-LF |
+| CTRL+F4 | Deferred wrap on/off |
+| CTRL+F5 | Exit |
+| CTRL+SHIFT+F3 | BBS ANSI profile |
+| CTRL+SHIFT+F4 | BBS XTERM profile |
+| CTRL+SHIFT+F5 | Select LINUX; sends the setup line when active |
+
+HOME requires a keyboard with a HOME key. END is SHIFT+HOME. Page Up and Page
+Down are SELECT+UP and SELECT+DOWN. All other keys and CTRL combinations are
+sent unchanged.
+
+On the remote side, use `TERM=linux` for the LINUX profile so curses programs
+read the same key codes. TERM=ansi expects different F-key codes and may ignore
+them. BBS ANSI and BBS XTERM do not need terminfo.
+
+By default, echo is ON when the server does not negotiate echo, and it follows
+the server's negotiation request. If that does not work, press CTRL+F2 to
+change the current echo state.
+
+By default, the program sends only CR when you press ENTER. If that does not
+work for the server/BBS you are using, press CTRL+F3 to change this behavior
+(default: send only CR; alternative: send CR-LF).
 
 To use the file download capabilities of this telnet client, once the server is
-ready to send files, press F1 and then type the filename if XMODEM is being
-used, or Y if it is a YMODEM transfer, or G for YMODEM-G. On some BBS's (i.e.
-Synchronet BBSs) you do not need to do this as they send a telnet command that
-warns a binary data transfer is starting, so the list of protocol options pops
-up automatically.
+ready to send files, press CTRL+F1 and then type the filename if XMODEM is being
+used, or Y for a YMODEM transfer, or G for YMODEM-G. Some BBSes, such as
+Synchronet, send a telnet command that warns a binary transfer is starting, so
+the protocol list pops up automatically.
 
-My recommendation is YMODEM-G, it is way faster due to not having to wait for
-client confirmation before sending the next packet. Most BBS's, like HISPAMSX,
-even though not listing YMODEM-G as an option, will use YMODEM-G if you choose
-YMODEM at the BBS end and YMODEM-G after pressing CTRL+B.
+My recommendation is YMODEM-G: it is faster because the client does not wait
+for confirmation before sending the next packet. Most BBSes, including HISPAMSX,
+will use YMODEM-G if you choose YMODEM at the BBS end and YMODEM-G after
+pressing CTRL+F1.
 
 ***WARNING***
 

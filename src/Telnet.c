@@ -3,11 +3,13 @@
 -- telnet.c
 --   Simple TELNET client using UNAPI for MSX.
 --   Also supports Andres Ortiz ESP8266 BaDCaT modem
---   Revision 1.34
+--   Revision 2.03
 --
 -- Requires SDCC and Fusion-C library to compile
--- Copyright (c) 2019 - 2020 Oduvaldo Pavan Junior ( ducasp@gmail.com )
+-- Copyright (c) 2019 - 2026 Oduvaldo Pavan Junior ( ducasp@gmail.com )
 -- Copyright (c) 2020 Andres Ortiz for serial interface using Fossil driver
+-- Copyright (c) Piter Punk - ANSI Library Improvements
+-- Copyright (c) JCCyC - ANSI Library Improvements and Function Keys sent over terminal
 -- All rights reserved.
 --
 -- Redistribution and use of this source code or any derivative works, are
@@ -37,6 +39,7 @@
 */
 #include "Telnet.h"
 #include "print.h"
+#include "../../fusion-c/header/msx2ansi.h"
 #ifndef AO_FOSSIL_ADAPTER
 #include "UnapiHelper.h"
 #else
@@ -297,6 +300,31 @@ void SendKey(unsigned char ucKey, unsigned char ucUseCrLf)
         // Update flag that enter has been hit
         ucEnterHit = 1;
     }
+    else if ((ucKey == 9)&&(!(ucMT6 & 0x01))) // SHIFT+TAB?
+    {
+        if (ucProfile == PROFILE_LINUX)
+            TxUnsafeData (ucConnNumber, ucKey_ShiftTabLinux, 2);
+        else
+            TxUnsafeData (ucConnNumber, ucKey_ShiftTab, 3);
+    }
+    else if ((ucKey == 8)&&(ucProfile == PROFILE_LINUX)) // Backspace in TERM=linux
+        TxByte (ucConnNumber, 0x7f);
+    else if ((ucKey == 30)&&(!(ucMT7 & 0x40))) // SELECT+UP: Page Up
+    {
+        if (ucProfile == PROFILE_ANSI)
+            TxUnsafeData (ucConnNumber, ucKey_PgUpAnsi, 3);
+        else
+            TxUnsafeData (ucConnNumber, ucKey_PgUp, 4);
+    }
+    else if ((ucKey == 31)&&(!(ucMT7 & 0x40))) // SELECT+DOWN: Page Down
+    {
+        if (ucProfile == PROFILE_ANSI)
+            TxUnsafeData (ucConnNumber, ucKey_PgDnAnsi, 3);
+        else
+            TxUnsafeData (ucConnNumber, ucKey_PgDn, 4);
+    }
+    else if ((ucKey == 24)&&(!(ucMT7 & 0x40))&&(ucMT6 & 0x02)) // SELECT alone
+        return; // consume SELECT, do not send it as CTRL+X
     else if (ucKey == 28) // right?
         TxUnsafeData (ucConnNumber, ucCursor_Forward, 3);
     else if (ucKey == 29) // left?
@@ -305,15 +333,42 @@ void SendKey(unsigned char ucKey, unsigned char ucUseCrLf)
         TxUnsafeData (ucConnNumber, ucCursor_Up, 3);
     else if (ucKey == 31) // down?
         TxUnsafeData (ucConnNumber, ucCursor_Down, 3);
-    // jcterm: HOME and INS give the same codes as CTRL+K and CTRL+R. Send them
-    // as CTRL+K/R only if CTRL is down and HOME/INS isn't: if a key was let go
+    else if ((ucKey == 12)&&(!(ucMT8 & 0x02))) // SHIFT+HOME: BIOS sends 0x0C
+    {
+        if (ucProfile == PROFILE_ANSI)
+            TxUnsafeData (ucConnNumber, ucKey_EndAnsi, 3);
+        else if (ucProfile == PROFILE_XTERM)
+            TxUnsafeData (ucConnNumber, ucKey_EndXterm, 3);
+        else
+            TxUnsafeData (ucConnNumber, ucKey_End, 4);
+        return; // do not echo 0x0C locally as form feed
+    }
+    // HOME and INS give the same codes as CTRL+K and CTRL+R. Send them as
+    // CTRL+K/R only if CTRL is down and HOME/INS isn't: if a key was let go
     // before we got here, a lost CTRL+K is safer than HOME cutting a line in nano
     else if ((ucKey == 11)&&((ucMT6 & 0x02)||(!(ucMT8 & 0x02)))) // HOME?
-        TxUnsafeData (ucConnNumber, ucKey_Home, 4);
+    {
+        if (ucProfile == PROFILE_ANSI)
+            TxUnsafeData (ucConnNumber, ucKey_HomeAnsi, 3);
+        else if (ucProfile == PROFILE_XTERM)
+            TxUnsafeData (ucConnNumber, ucKey_HomeXterm, 3);
+        else
+            TxUnsafeData (ucConnNumber, ucKey_Home, 4);
+    }
     else if ((ucKey == 18)&&((ucMT6 & 0x02)||(!(ucMT8 & 0x04)))) // INS?
-        TxUnsafeData (ucConnNumber, ucKey_Insert, 4);
+    {
+        if (ucProfile == PROFILE_ANSI)
+            TxUnsafeData (ucConnNumber, ucKey_InsertAnsi, 3);
+        else
+            TxUnsafeData (ucConnNumber, ucKey_Insert, 4);
+    }
     else if (ucKey == 127) // DEL?
-        TxUnsafeData (ucConnNumber, ucKey_Delete, 4);
+    {
+        if (ucProfile == PROFILE_ANSI)
+            TxByte (ucConnNumber, 0x7f);
+        else
+            TxUnsafeData (ucConnNumber, ucKey_Delete, 4);
+    }
     else
         // Send the byte directly
         TxByte (ucConnNumber, ucKey);
@@ -328,9 +383,8 @@ void SendKey(unsigned char ucKey, unsigned char ucUseCrLf)
     }
 }
 
-// jcterm: if the first ucLen bytes of ucKeySeq start with an F-key sequence,
-// returns the key number (1-10) and puts the sequence length in *ucSeqLen,
-// otherwise returns 0
+// If the first ucLen bytes of ucKeySeq start with an F-key sequence, returns
+// the key number (1-10) and puts the sequence length in *ucSeqLen, otherwise 0
 unsigned char MatchFnKey(unsigned char ucLen, unsigned char *ucSeqLen)
 {
     unsigned char i, l;
@@ -345,6 +399,48 @@ unsigned char MatchFnKey(unsigned char ucLen, unsigned char *ucSeqLen)
         }
     }
     return 0;
+}
+
+// Switches the terminal profile. LINUX uses deferred wrap and custom tabs;
+// the BBS ANSI/XTERM profiles keep immediate wrap and fixed 8-column tabs.
+void SetProfile(unsigned char ucNewProfile)
+{
+    ucProfile = ucNewProfile;
+    ucWrapMode = (ucNewProfile == PROFILE_LINUX) ? 1 : 0;
+    if (ucAnsi)
+    {
+        AnsiSetWrapMode(ucWrapMode);
+        AnsiSetCustomTabs(ucNewProfile == PROFILE_LINUX);
+    }
+}
+
+// Sends F1-F5 using the active profile's sequences
+void SendProfileFnKey(unsigned char ucKey)
+{
+    if (ucProfile == PROFILE_LINUX)
+    {
+        TxUnsafeData(ucConnNumber, (unsigned char*)"\x1b[[", 3);
+        TxByte(ucConnNumber, 'A' + ucKey - 1);
+    }
+    else if ((ucProfile == PROFILE_XTERM) && (ucKey <= 4))
+    {
+        TxUnsafeData(ucConnNumber, (unsigned char*)"\x1bO", 2);
+        TxByte(ucConnNumber, 'P' + ucKey - 1);
+    }
+    else if (ucKey == 5)
+        TxUnsafeData(ucConnNumber, (unsigned char*)"\x1b[15~", 5);
+    else
+    {
+        TxUnsafeData(ucConnNumber, (unsigned char*)"\x1b[1", 3);
+        TxByte(ucConnNumber, '0' + ucKey);
+        TxByte(ucConnNumber, '~');
+    }
+}
+
+// Sends the Linux shell setup line for the LINUX profile
+void SendLinuxSetup(void)
+{
+    TxUnsafeData(ucConnNumber, (unsigned char*)ucLinuxSetup, sizeof(ucLinuxSetup) - 1);
 }
 
 // Checks Input Data received from command Line and copy to the variables
@@ -362,6 +458,7 @@ unsigned int IsValidInput (char**argv, int argc, unsigned char *ucServer, unsign
     ucStandardDataTransfer = 1;
     *ucAnsiOption = 1; //try to render ANSI if possible
     *ucMSX1CustomFont = 1; //custom CP437 font
+    ucBlink = 1; //blink support on
 
 	if (argc)
 	{
@@ -392,6 +489,8 @@ unsigned int IsValidInput (char**argv, int argc, unsigned char *ucServer, unsign
                 ucInput = (unsigned char*)argv[ucTmp];
                 if ( (ucInput[0]=='a')||(ucInput[0]=='A') )
                     ucAutoDownload = 0; //turn off auto download selection pop-up when binary transmission command received
+                else if ( (ucInput[0]=='b')||(ucInput[0]=='B') )
+                    ucBlink = 0; //turn off blink support for faster rendering
                 else if ( (ucInput[0]=='o')||(ucInput[0]=='O') )
                     *ucAnsiOption = 0; //turn off ansi rendering
                 else if ( (ucInput[0]=='c')||(ucInput[0]=='C') )
@@ -428,6 +527,7 @@ int main(char** argv, int argc)
     unsigned char ucUseCrLf = 0;
     unsigned char ucFnLock = 0; //a CTRL+F-key command ran: ignore F-keys until all are released
     unsigned char ucKeyLen, ucSeqLen, ucFnKey, i;
+    unsigned char ucMSXType;
     unsigned int uiChrDestRamAddr;
 
     //we detect if enter was hit to avoid popping up protocol selection if transmit binary command is received in initial negotiations
@@ -462,47 +562,68 @@ int main(char** argv, int argc)
 	}
 
 	//What type of MSX?
-    if(ReadMSXtype()!=0) //>MSX-1
+    ucMSXType = ReadMSXtype();
+
+    if ((ucMSXType == 0) || ((ucMODE & 0x06) < 4))
     {
-        ucWidth40 = 0;
-        // are we going to render ansi?
-        if (ucAnsi)
-            initAnsi((unsigned int)SendCursorPosition);
-        else // if not, let's ensure 80 columns mode
-            Width(80);
-    }
-    else
-    {
+        //MSX1 or MSX2/2+ with less than 128KB VRAM: text mode
         ucAnsi = 0;
-        //Ok, no ANSI, do we have 80 columns?
-        if (ucLinLen<41)
+
+        if (ucMSXType == 0)
         {
-            //Ok, it is not 80 columns capable
-            //but some have 80 columns cards
-            //so if LinLen is >=40, leave at that
+            //Ok, no ANSI, do we have 80 columns?
             if (ucLinLen<41)
             {
+                //Ok, it is not 80 columns capable
+                //but some have 80 columns cards
+                //so if LinLen is >=40, leave at that
                 Screen(0);
                 Width(40);
                 ucWidth40 = 1;
-            }
 
-            if (ucCP437)
+                if (ucCP437)
+                {
+                    ucCP437 = 0xff ; //Signal custom font was loaded
+                    uiChrDestRamAddr = 0x0800; //Address of patterns for screen 0
+                    CopyRamToVram((void *)ucCP437Font, uiChrDestRamAddr, sizeof(ucCP437Font));
+                }
+            }
+            else
             {
-                ucCP437 = 0xff ; //Signal custom font was loaded
-                uiChrDestRamAddr = 0x0800; //Address of patterns for screen 0
-                CopyRamToVram((void *)ucCP437Font, uiChrDestRamAddr, sizeof(ucCP437Font));
+                //hopefully it will be 80
+                //won't custom load fonts on a MSX1 saying more than 40 columns
+                //have no idea how the 80 columns card fonts are loaded and there are different cards
+                //don't think it is feasible to do without cards to test, so, unless someone jump-in to support it, it won't be done
+                ucWidth40 = 0;
             }
         }
         else
         {
-            //hopefully it will be 80
-            //won't custom load fonts on a MSX1 saying more than 40 columns
-            //have no idea how the 80 columns card fonts are loaded and there are different cards
-            //don't think it is feasible to do without cards to test, so, unless someone jump-in to support it, it won't be done
+            //MSX2 with 64KB VRAM: TEXT 2 at 80 columns
             ucWidth40 = 0;
+            Screen(0);
+            Width(80);
+
+            if (ucCP437)
+            {
+                ucCP437 = 0xff; //Signal custom font was loaded
+                uiChrDestRamAddr = 0x1000; //TEXT 2 character generator table
+                CopyRamToVram((void *)ucCP437Font, uiChrDestRamAddr, sizeof(ucCP437Font));
+            }
         }
     }
+    else
+    {
+        ucWidth40 = 0;
+        // are we going to render ansi?
+        if (ucAnsi)
+            initAnsi((unsigned int)SendCursorPosition, ucBlink);
+        else // if not, let's ensure 80 columns mode
+            Width(80);
+    }
+
+    // BBS ANSI is the default for TELNET
+    SetProfile(PROFILE_ANSI);
 
     if (!ucAnsi)
     {
@@ -523,12 +644,10 @@ int main(char** argv, int argc)
 
     // Backup function keys
     memcpy(ucFnkBackup,ucFnkStr,160);
-    // jcterm: F-keys send Linux console sequences (16 bytes per key, zero-padded)
+    // F-keys send Linux console sequences (16 bytes per key, zero-padded)
     memset(ucFnkStr,'\0',160);
     for (i = 0; i < 10; ++i)
-        strcpy(ucFnkStr + i * 16, ucFnKeySeq[i]);
-
-    // jcterm: no HispaMSX BBS splash and no H hotkey to dial it (see README.md)
+        strcpy((char*)(ucFnkStr + i * 16), ucFnKeySeq[i]);
 
 #ifdef AO_FOSSIL_ADAPTER
     if (serialmode)
@@ -560,7 +679,7 @@ int main(char** argv, int argc)
             //UNAPI Breathing just in case adapter need it
             Breath();
 
-            // jcterm: unlock CTRL+F-key commands once F1-F5 are all released
+            // Unlock CTRL+F-key commands once F1-F5 are all released
             if ((ucFnLock)&&((ucMT6&0xE0)==0xE0)&&((ucMT7&0x03)==0x03))
                 ucFnLock = 0;
 
@@ -568,7 +687,7 @@ int main(char** argv, int argc)
             // A key has been hit?
             if (ucTxData == 0x1b)
             {
-                // jcterm: the BIOS puts an F-key's whole sequence (FNKSTR) in the key
+                // The BIOS puts an F-key's whole sequence (FNKSTR) in the key
                 // buffer in one go, so if this ESC came from an F-key the rest is there
                 ucKeySeq[0] = ucTxData;
                 ucKeyLen = 1;
@@ -577,8 +696,13 @@ int main(char** argv, int argc)
                 ucFnKey = MatchFnKey(ucKeyLen, &ucSeqLen);
                 if (!ucFnKey)
                     ucSeqLen = 0;
-                else if (ucMT6 & 0x02) //F-key without CTRL: send its sequence, no echo
-                    TxUnsafeData (ucConnNumber, ucKeySeq, ucSeqLen);
+                else if (ucMT6 & 0x02) //F-key without CTRL
+                {
+                    if (ucFnKey <= 5)
+                        SendProfileFnKey(ucFnKey);
+                    else
+                        TxUnsafeData (ucConnNumber, ucKeySeq, ucSeqLen);
+                }
                 else if (!ucFnLock) //CTRL+F-key: TELNET's own commands
                 {
                     ucFnLock = 1;
@@ -588,10 +712,31 @@ int main(char** argv, int argc)
                         ucEcho = !ucEcho;
                     else if (ucFnKey == 3) //CTRL+F3: Change Cr / CrLf
                         ucUseCrLf = !ucUseCrLf;
+                    else if (ucFnKey == 4) //CTRL+F4: Toggle deferred/immediate wrap
+                    {
+                        ucWrapMode = !ucWrapMode;
+                        if (ucAnsi)
+                            AnsiSetWrapMode(ucWrapMode);
+                    }
                     else if (ucFnKey == 5) //CTRL+F5: Exit
                     {
                         ucF5Exit = 1;
                         break;
+                    }
+                    else if (ucFnKey == 6) //CTRL+SHIFT+F1: F11
+                        TxUnsafeData (ucConnNumber, ucKey_F11, 5);
+                    else if (ucFnKey == 7) //CTRL+SHIFT+F2: F12
+                        TxUnsafeData (ucConnNumber, ucKey_F12, 5);
+                    else if (ucFnKey == 8) //CTRL+SHIFT+F3: BBS ANSI
+                        SetProfile(PROFILE_ANSI);
+                    else if (ucFnKey == 9) //CTRL+SHIFT+F4: BBS XTERM
+                        SetProfile(PROFILE_XTERM);
+                    else if (ucFnKey == 10) //CTRL+SHIFT+F5: LINUX / setup
+                    {
+                        if (ucProfile == PROFILE_LINUX)
+                            SendLinuxSetup();
+                        else
+                            SetProfile(PROFILE_LINUX);
                     }
                 }
                 // Not an F-key sequence (or keys typed after one): send as typed
@@ -635,10 +780,10 @@ int main(char** argv, int argc)
         {
             //re-initialize screen fonts by re-initializing screen mode
             Screen(0);
-            Width(40);
+            Width(ucWidth40 ? 40 : 80);
         }
 
-        if (ucF5Exit) //CTRL+F5 pressed?
+        if (ucF5Exit) //F5 pressed?
             print("Closing connection...\r\n"); //Yes, so we are closing
         else
             print("Connection closed on the other end...\r\n"); //No, so we will try to close after the other end closed

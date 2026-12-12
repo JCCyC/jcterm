@@ -27,6 +27,37 @@
 void AnsiInit();
 
 /*
+ * EnableBlink - parameter in L: 0 disables blink, any other value enables it
+ *
+ * Call this before AnsiInit. 0 disables blink; any nonzero value enables it.
+ * The library does not initialize the setting, so call this to guarantee the
+ * mode you want. In the ROM variant the setting is kept at 0xC17F.
+ *
+ * AnsiSetBlink is an alias with the Ansi prefix.
+ */
+void EnableBlink(unsigned char ucEnable) __z88dk_fastcall;
+void AnsiSetBlink(unsigned char ucEnable) __z88dk_fastcall;
+
+/*
+ * AnsiSetWrapMode - parameter in L: 0 = immediate wrap, nonzero = deferred wrap
+ *
+ * Call this after AnsiInit. Deferred wrap is the default: a character printed
+ * in the last column leaves the cursor there, and the next printable character
+ * wraps first. Immediate wrap restores the older behavior of wrapping as soon
+ * as column 80 is reached.
+ */
+void AnsiSetWrapMode(unsigned char ucMode) __z88dk_fastcall;
+
+/*
+ * AnsiSetCustomTabs - parameter in L: 0 = fixed 8-column tabs, nonzero = custom
+ *
+ * Call this after AnsiInit. Enabling resets the tab table to every 8 columns.
+ * The application can then use ESC H to set a tab, ESC[0g to clear the current
+ * tab, and ESC[3g to clear all tabs. When disabled, ESC H remains VT52 home.
+ */
+void AnsiSetCustomTabs(unsigned char ucEnable) __z88dk_fastcall;
+
+/*
  * AnsiFinish needs no parameters
  *
  * Will restore MSX to Screen 0 and restore original palette

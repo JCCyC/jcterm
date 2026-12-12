@@ -2,10 +2,12 @@
 --
 -- telnet.h
 --   Simple TELNET client using UNAPI for MSX.
---   Revision 1.34
+--   Revision 2.03
 --
 -- Requires SDCC and Fusion-C library to compile
--- Copyright (c) 2019-2020 Oduvaldo Pavan Junior ( ducasp@gmail.com )
+-- Copyright (c) 2019-2026 Oduvaldo Pavan Junior ( ducasp@gmail.com )
+-- Copyright (c) Piter Punk - ANSI Library Improvements
+-- Copyright (c) JCCyC - ANSI Library Improvements and Function Keys sent over terminal
 -- All rights reserved.
 --
 -- Redistribution and use of this source code or any derivative works, are
@@ -39,8 +41,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "msx_fusion.h"
-#include "asm.h"
+#include "../../fusion-c/header/msx_fusion.h"
+#include "../../fusion-c/header/asm.h"
 
 //Defines for TELNET negotiations
 //Telnet Protocol Definitions
@@ -94,31 +96,51 @@ const unsigned char ucTTYPE3[] = {IAC, SB, CMD_TTYPE, IS, 'V', 'T', '5', '2', IA
 const unsigned char ucCrLf[3]="\r\n"; //auxiliary
 
 //Instructions
-const char ucUsage[] = "Usage: jcterm <server[:port]> [a] [r] [o] [c]\r\n\r\n"
-                       "<server[:port]>: 192.168.0.1:34 or myhost.example.com\r\n\r\n"
+const char ucUsage[] = "Usage: telnet <server[:port]> [a] [b] [r] [o] [c]\r\n\r\n"
+                       "<server[:port]>: 192.168.0.1:34 or bbs.hispamsx.org\r\n\r\n"
                        "a: turns off automatic download detection (some BBSs can't be used with it)\r\n"
+                       "b: turns off blink support for faster rendering\r\n"
                        "o: turns off ANSI rendering and use MSX-DOS text rendering\r\n"
                        "c: turns off custom CP437 font on MSX1\r\n"
                        "r: if file transfer fails try using this, some BBSs misbehave on file transfers\r\n\r\n";
 
 //Versions
 #ifndef AO_FOSSIL_ADAPTER
-const char ucSWInfo[] = "> jcterm, from MSX UNAPI TELNET Client v1.34 <\r\n (c) 2020 Oduvaldo Pavan Junior - ducasp@gmail.com\r\n\r\n";
-const char ucSWInfoANSI[] = "\x1b[31m> jcterm, from MSX UNAPI TELNET Client v1.34 <\r\n (c) 2020 Oduvaldo Pavan Junior - ducasp@gmail.com\x1b[0m\r\n";
+const char ucSWInfo[] = "> MSX UNAPI TELNET Client v2.03 <\r\n (c) 2019-2026 Oduvaldo Pavan Junior / Piter Punk / JCCyC - github.com/ducasp\r\n\r\n";
+const char ucSWInfoANSI[] = "\x1b[31m> MSX UNAPI TELNET Client v2.03 <\r\n (c) 2019-2026 Oduvaldo Pavan Junior / Piter Punk / JCCyC - github.com/ducasp\x1b[0m\r\n";
 #else
-const char ucSWInfo[] = "> MSX BaDCaT ANSI Terminal v1.34 <\r\n(c) 2020 Oduvaldo Pavan Junior - ducasp@gmail.com\r\nContributor: Andres Ortiz\r\n\r\n";
-const char ucSWInfoANSI[] = "\x1b[37m> MSX BaDCaT ANSI Terminal v1.34 <\r\n\x1b[31m](c) 2020 Oduvaldo Pavan Junior - ducasp@gmail.com\r\nContributor: Andres Ortiz\r\n\r\n";
+const char ucSWInfo[] = "> MSX BaDCaT ANSI Terminal v2.03 <\r\n (c) 2019-2026 Oduvaldo Pavan Junior / Piter Punk / JCCyC - github.com/ducasp\r\n Contributor: Andres Ortiz\r\n\r\n";
+const char ucSWInfoANSI[] = "\x1b[37m> MSX BaDCaT ANSI Terminal v2.03 <\r\n\x1b[31m (c) 2019-2026 Oduvaldo Pavan Junior / Piter Punk / JCCyC - github.com/ducasp\r\nContributor: Andres Ortiz\r\n\r\n";
 unsigned char serialmode = 0;
 #endif
 const char ucCursor_Up[] = "\x1b[A";
 const char ucCursor_Down[] = "\x1b[B";
 const char ucCursor_Forward[] = "\x1b[C";
 const char ucCursor_Backward[] = "\x1b[D";
-// jcterm: HOME, INS and DEL as in TERM=cygwin (khome, kich1, kdch1)
+// HOME, INS, DEL, END and PgUp/PgDn as in TERM=linux
 const char ucKey_Home[] = "\x1b[1~";
 const char ucKey_Insert[] = "\x1b[2~";
 const char ucKey_Delete[] = "\x1b[3~";
-// jcterm: what F1-F10 send, as in the Linux console. They go into FNKSTR, so the
+const char ucKey_End[] = "\x1b[4~";
+const char ucKey_PgUp[] = "\x1b[5~";
+const char ucKey_PgDn[] = "\x1b[6~";
+// Shift+Tab: ANSI/XTERM use ESC[Z; LINUX uses ESC Tab (Linux kcbt).
+const char ucKey_ShiftTab[] = "\x1b[Z";
+const char ucKey_ShiftTabLinux[] = "\x1b\t";
+// BBS ANSI and BBS XTERM profile variants
+const char ucKey_HomeAnsi[] = "\x1b[H";
+const char ucKey_HomeXterm[] = "\x1bOH";
+const char ucKey_InsertAnsi[] = "\x1b[@";
+const char ucKey_EndAnsi[] = "\x1b[K";
+const char ucKey_EndXterm[] = "\x1bOF";
+const char ucKey_PgUpAnsi[] = "\x1b[V";
+const char ucKey_PgDnAnsi[] = "\x1b[U";
+// CTRL+SHIFT+F1/F2 are F11/F12; the BIOS generates F6/F7 from FNKSTR
+const char ucKey_F11[] = "\x1b[23~";
+const char ucKey_F12[] = "\x1b[24~";
+// Sent when CTRL+SHIFT+F5 is pressed while already in the LINUX profile
+const char ucLinuxSetup[] = "export LANG=C; export LANGUAGE=en; export TERM=linux\r";
+// What F1-F10 send, as in the Linux console. They go into FNKSTR, so the
 // BIOS puts them in the key buffer, and SHIFT+F1-F5 give F6-F10 as on any MSX.
 const char ucFnKeySeq[10][6] = {"\x1b[[A", "\x1b[[B", "\x1b[[C", "\x1b[[D", "\x1b[[E",
                                 "\x1b[17~", "\x1b[18~", "\x1b[19~", "\x1b[20~", "\x1b[21~"};
@@ -254,10 +276,18 @@ const char ucCP437Font[] = {
     0x00,0x38,0x38,0x38,0x38,0x38,0x38,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00
 };
 
+// Terminal profiles
+#define PROFILE_ANSI   0
+#define PROFILE_XTERM  1
+#define PROFILE_LINUX  2
+
 //Our Flags
 unsigned char ucEcho; //Echo On?
 unsigned char ucAutoDownload; //Auto download on binary transfers?
 unsigned char ucAnsi; //Using ANSI rendering?
+unsigned char ucBlink; //Blink support on?
+unsigned char ucProfile; //Active terminal profile
+unsigned char ucWrapMode; //1 = deferred wrap, 0 = immediate wrap
 unsigned char ucCP437; //Using custom CP437 if MSX1?
 unsigned char ucEnterHit; //user has input enter?
 unsigned char ucWidth40; //Detected 40 Columns or less?
@@ -273,6 +303,7 @@ unsigned char ucRcvData[128];
 unsigned char ucKeySeq[5];
 
 //MSX Variables that we will access
+__at 0xFAFC unsigned char ucMODE;
 __at 0xF3B0 unsigned char ucLinLen;
 __at 0xFCA9 unsigned char ucCursorDisplayed;
 __at 0xFBEB unsigned char ucMT6;
@@ -299,4 +330,7 @@ void ParseTelnetData(void);
 void SendCursorPosition(unsigned int uiCursorPosition) __z88dk_fastcall;
 void SendKey(unsigned char ucKey, unsigned char ucUseCrLf);
 unsigned char MatchFnKey(unsigned char ucLen, unsigned char *ucSeqLen);
+void SetProfile(unsigned char ucNewProfile);
+void SendProfileFnKey(unsigned char ucKey);
+void SendLinuxSetup(void);
 #endif // _TELNET_HEADER_INCLUDED

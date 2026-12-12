@@ -1,6 +1,6 @@
-#include "asm.h"
+#include "../../fusion-c/header/asm.h"
 #include "print.h"
-#include "msx2ansi.h"
+#include "../../fusion-c/header/msx2ansi.h"
 
 unsigned char usingAnsiDrv;
 
@@ -61,9 +61,10 @@ void printChar(char c) __z88dk_fastcall
     __endasm;
 }
 
-void initAnsi(unsigned int uiCallBackFunction)
+void initAnsi(unsigned int uiCallBackFunction, unsigned char ucBlink)
 {
     usingAnsiDrv = 1;
+    EnableBlink(ucBlink);
     AnsiInit();
     AnsiCallBack(uiCallBackFunction);
 }

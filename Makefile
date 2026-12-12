@@ -35,17 +35,25 @@ all: $(DISK)
 FUSIONC ?= /opt/fusion-c
 OBJ     := build/obj
 SDCC    := sdcc
+# The sources include "../../fusion-c/header/<file>.h", which -I$(FUSIONC)/header
+# resolves to $(FUSIONC)/header: its msx2ansi.h must be MSX2ANSI 1.10's (the copy
+# in msx2ansi/).
 CFLAGS  := -mz80 --opt-code-speed --disable-warning 196 --allow-unsafe-read \
-	-I$(FUSIONC)/header -Imsx2ansi
+	-I$(FUSIONC)/header
 LDFLAGS := -mz80 --no-std-crt0 --out-fmt-ihx --code-loc 0x180 --data-loc 0x0
 # The UNAPI build. src/ also holds upstream's BaDCaT/Fossil serial variant
 # (AOFossilHelper.c, 16C550CZiModem.c, -DAO_FOSSIL_ADAPTER), not built here.
 TELNET_SRC := Telnet print UnapiHelper XYMODEM
 TELNET_REL := $(TELNET_SRC:%=$(OBJ)/%.rel)
 
-$(OBJ)/%.rel: src/%.c $(wildcard src/*.h) msx2ansi/msx2ansi.h
+$(OBJ)/%.rel: src/%.c $(wildcard src/*.h) $(OBJ)/hdrcheck
 	@mkdir -p $(OBJ)
 	$(SDCC) $(CFLAGS) -c $< -o $@
+
+$(OBJ)/hdrcheck: msx2ansi/msx2ansi.h $(FUSIONC)/header/msx2ansi.h
+	@mkdir -p $(OBJ)
+	@cmp -s $^ || { echo "$(FUSIONC)/header/msx2ansi.h differs from msx2ansi/msx2ansi.h: copy ours there"; exit 1; }
+	@touch $@
 
 build/msx2ansi.lib: msx2ansi/msx2ansi.asm
 	@mkdir -p $(OBJ)
