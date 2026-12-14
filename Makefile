@@ -111,8 +111,14 @@ OPENMSX = $(if $(CMDONLY_ON),@)$(if $(VIDEO_ON),mkdir -p videos; v=$(CURDIR)/vid
 # Philips NMS 8250 (MSX2, 128K mapper) + ASCII MSX-DOS 2 cartridge + smxwifi.
 # openMSX 22 (Flatpak, via ../openmsx22): 17.0 has no network device.
 # The Expert (MSX1, 64K, no mapper) can't run MSX-DOS 2.
+# Host dead keys (US-International ' " ` ~ ^): openMSX 21.0-22.0 drop the text they
+# compose (openMSX issue #1441, fixed after 22.0 by PR #2268), and Xlib's compose
+# swallows their key events, so even POSITIONAL mode sees nothing. An empty compose
+# table (XCOMPOSEFILE=/dev/null, for openMSX only) lets the key events through, and
+# POSITIONAL mode maps them to the MSX keys in the same place.
+run: export XCOMPOSEFILE = /dev/null
 run: $(DISK)
-	$(call OPENMSX,-machine Philips_NMS_8250 -ext ASCII_MSX-DOS2 -ext smxwifi -diska $(CURDIR)/$(DISK))
+	$(call OPENMSX,-machine Philips_NMS_8250 -ext ASCII_MSX-DOS2 -ext smxwifi -command "set kbd_mapping_mode POSITIONAL" -diska $(CURDIR)/$(DISK))
 
 clean:
 	rm -rf build/obj build/*.COM build/*.TXT build/*.dsk build/*.tmp build/*.ihx \

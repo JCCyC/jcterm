@@ -186,6 +186,13 @@ make VIDEO=1 run      # also record the session to videos/
 make CMDONLY=1 run    # only print the openMSX command
 ```
 
+`make run` sets openMSX's keyboard to `POSITIONAL` mode, where keys map to the MSX key in the
+same place. It also runs openMSX with `XCOMPOSEFILE=/dev/null`, which turns off the desktop's
+dead keys in openMSX only. openMSX 21.0 to 22.0 throw away the characters that host dead keys
+produce, so on a US-International layout `'`, `"`, `` ` ``, `~` and `^` would type nothing
+(openMSX issue [#1441](https://github.com/openMSX/openMSX/issues/1441), fixed after 22.0). With
+both settings, those keys type their character at once, without a following space.
+
 ### Installing openMSX 22
 
 If your distribution's openMSX is older than 22, use the Flatpak:
