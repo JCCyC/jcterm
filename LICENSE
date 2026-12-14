@@ -21,7 +21,7 @@ program. The MIT licence adds no conflicting terms.
 -------------------------------------
 
 This covers any changes made in this repository to the upstream sources (diff
-src/ and msx2ansi/ against ducasp's commit 2916ed9) and the files added by
+src/ and msx2ansi/ against ducasp's commit 50f70be) and the files added by
 jcterm (Makefile, README.md, disk/).
 
 Copyright (c) 2026 Juan Carlos Castro y Castro
@@ -45,7 +45,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-2. TELNET 2.03 (src/)
+2. TELNET 2.10 (src/)
 ---------------------
 
 From https://github.com/ducasp/MSX-Development (UNAPI/TELNET). Licence as in

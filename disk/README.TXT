@@ -13,14 +13,14 @@ Needs MSX-DOS 2 (128K mapper) and a TCP/IP UNAPI implementation
                           (openMSX smxwifi has no ping: it says so)
 
 AUTOEXEC.BAT sets MODE 80 (80-column text) at boot.
-JCTERM is TELNET 2.03 built from source; TELMAN.TXT is its manual.
+JCTERM is TELNET 2.10 built from source; TELMAN.TXT is its manual.
 For a Linux host press CTRL+SHIFT+F5 (LINUX profile), log in, and
 press it again at the prompt to set LANG=C, LANGUAGE=en, TERM=linux
 and an empty NCURSES_GPM_TERMS (else htop may not refresh).
 
 TELNET.COM is upstream's released TELNET, to compare with JCTERM;
 TELNET.TXT is its changelog and licence.
-TELNET 2.03 (c) 2019-2026 Oduvaldo Pavan Junior / Piter Punk / JCCyC,
+TELNET 2.10 (c) 2019-2026 Oduvaldo Pavan Junior / Piter Punk / JCCyC,
 MSX2ANSI by Tobias Keizer and Oduvaldo Pavan Junior.
 TCPIP.COM and PING.COM (c) Konamiman.
 HGET 1.3 by Oduvaldo Pavan Junior, from Konamiman's HGET.

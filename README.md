@@ -14,11 +14,11 @@ Source and releases: <https://github.com/JCCyC/jcterm>
 It is built from two programs by Oduvaldo Pavan Junior (ducasp),
 <https://github.com/ducasp/MSX-Development>:
 
-- **TELNET 2.03** (`UNAPI/TELNET`), in `src/`;
+- **TELNET 2.10** (`UNAPI/TELNET`), in `src/`;
 - **MSX2ANSI 1.10** (`SDCC/MSX2ANSI`), the V9938 ANSI renderer TELNET uses, in `msx2ansi/`. It
   is based on Tobias Keizer's ANSI-DRV, with contributions from Piter Punk and JCCyC.
 
-Both come from ducasp's commit `2916ed9`. Diff `src/` and `msx2ansi/` against that commit to
+Both come from ducasp's commit `50f70be`. Diff `src/` and `msx2ansi/` against that commit to
 see jcterm's changes, if any.
 
 jcterm is maintained by Juan Carlos Castro y Castro with the help of Claude, Anthropic's AI
@@ -81,7 +81,7 @@ cd jcterm
 The commands below are for Debian, Ubuntu and Linux Mint. jcterm is developed on Linux Mint
 21.3.
 
-- **SDCC 4.0.0**. ducasp builds TELNET 2.03 with SDCC 4.1.0, and 4.0.0 builds a working
+- **SDCC 4.0.0**. ducasp builds TELNET 2.10 with SDCC 4.1.0, and 4.0.0 builds a working
   program too. SDCC 4.2 changed the calling convention that Fusion-C's and MSX2ANSI's assembly
   code relies on, so newer versions build a program that doesn't work. Ubuntu 22.04 and Mint 21
   ship 4.0.0:

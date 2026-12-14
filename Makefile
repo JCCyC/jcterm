@@ -71,7 +71,7 @@ build/JCTERM.COM: build/JCTERM.ihx
 	objcopy -I ihex -O binary --gap-fill 0xff $< $@
 	@ls -l $@
 
-# Upstream's current TELNET (ducasp's BINARY_PACK/TELNET.zip, 2.03 or later, with
+# Upstream's current TELNET (ducasp's BINARY_PACK/TELNET.zip, 2.10 or later, with
 # jcterm's patches merged), its readme (changelog, licence) and its manual, to
 # compare with JCTERM.COM.
 build/TELNET.TXT: $(NETBIN)/ducasp/TELNET.zip
